@@ -97,7 +97,7 @@ export function RestockVariantBShelfMap({
                 >
                   <span className="flex min-h-0 w-full flex-1 items-end justify-center">
                     {skuId && tone !== "unused" && (
-                      <ProductThumb
+                      <ProductThumb equalArea
                         className="h-full max-w-full"
                         sku={skuById.get(skuId)}
                       />

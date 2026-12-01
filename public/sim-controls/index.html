@@ -37,7 +37,8 @@ nav[aria-label="Language / 言語"] button[aria-pressed="true"]{background:#1e29
 </section>
 <section class="panel">
 <div class="step"><b>2</b><h2>イベントを送るレーン</h2></div>
-<p class="muted">Reactと同じ位置・番号で選べます。上から5→1段、各段は左から番号の大きい順です。最下段は11レーン、ほかは15レーンです。左右へスクロールできます。</p>
+<p class="muted">まず棚（1〜3）、次に段、レーンの順に選べます。番号はReactの画面と同じです。左右へスクロールできます。</p>
+<div id="cabinet-tabs" class="row-tabs" aria-label="棚"></div>
 <div id="row-tabs" class="row-tabs" aria-label="棚の段"></div>
 <div class="shelf-scroll"><div id="lanes" class="lanes" aria-label="レーン"></div></div>
 <div class="selected-location"><strong id="location-label"></strong><code id="location-id"></code><span id="location-note" class="muted"></span></div>

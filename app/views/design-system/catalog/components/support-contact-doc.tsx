@@ -9,7 +9,7 @@ export function SupportContactDoc() {
       title="SupportContact"
       lead={{
         en: "The way out when the screen cannot help: the operations centre's number, tappable. One look everywhere, so staff learn where to find it.",
-        ja: "画面で解決できない時の出口：オペレーションセンターの番号（タップで発信）。どこでも同じ見た目にして、店員が探す場所を覚えられるようにします。",
+        ja: "画面で解決できない時の出口：コールセンターの番号（タップで発信）。どこでも同じ見た目にして、店員が探す場所を覚えられるようにします。",
       }}
       importLine={
         'import { SupportContact } from "~/components/support/support-contact"'
@@ -46,7 +46,7 @@ export function SupportContactDoc() {
         code={`<SupportContact heading="障害物が見当たらない場合"
   message="検知の誤作動の可能性があります。サポートまでご連絡ください。" />
 <SupportContact message="動画やマニュアルで解決しない場合はお電話ください。" />
-<SupportContact variant="strip" message="解決しないときはオペレーションセンターへ" />`}
+<SupportContact variant="strip" message="解決しないときはコールセンターへ" />`}
       >
         <div className="grid w-full max-w-xl gap-6">
           <SupportContact
@@ -56,7 +56,7 @@ export function SupportContactDoc() {
           <SupportContact message="動画やマニュアルで解決しない場合はお電話ください。" />
           <SupportContact
             variant="strip"
-            message="解決しないときはオペレーションセンターへ"
+            message="解決しないときはコールセンターへ"
           />
         </div>
       </Example>

@@ -1,5 +1,7 @@
 import { createLogger } from "~/config/logger"
 
+import { captionForCue, captionWhilePlaying } from "./voice-caption"
+
 const logger = createLogger("Store Audio")
 
 const AUDIO_BASE_PATH = "/assets/audio"
@@ -129,6 +131,7 @@ export async function playStoreAudio(key: string): Promise<boolean> {
 
   currentAudio?.pause()
   currentAudio = new Audio(path)
+  captionWhilePlaying(currentAudio, captionForCue(key))
 
   try {
     await currentAudio.play()

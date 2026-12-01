@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>log study</title>
+<style>
+body{margin:0;background:#888;font-family:"Hiragino Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 0}
+.cap{color:#fff;font-size:20px;font-weight:700;align-self:center;width:1000px}
+iframe{width:1000px;height:720px;border:0;display:block;background:#fff}
+</style></head><body>
+<script>
+// The left panel of 5174's restocking screen as a log of what happened
+// (Yotaro 2026-11-20). The right side is the decided red-lane mock.
+const FIX='/_fix-study/index.html?v=7&n=8&g=1&f=1&r=2&m=4&l=2&t=0&k=1&p=1';
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const CSS=`
+aside{padding:0!important;gap:0;background:#fff}
+aside h2{padding:20px 16px 8px!important;font-size:20px}
+.log{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.t{font-size:18px;color:#737373;font-variant-numeric:tabular-nums;font-weight:500}
+.n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto}
+.red{color:#da352f}
+.sel{background:#fdecea}
+.q{border:2px dashed #da352f;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#da352f;font-weight:800}
+.big{display:flex;flex-direction:column;gap:6px;padding:12px 16px 16px;border-bottom:2px solid #e5e5e5}
+.big .row1{display:flex;align-items:center;gap:10px}
+.big img{height:112px}
+.big .rem{font-size:26px;font-weight:800;line-height:1}
+.big .sc{font-size:22px;font-weight:800;color:#737373}
+.done{margin:auto 16px 16px!important;flex-shrink:0}
+`;
+const thumb=(d,h=56)=>d==='?'?`<div class="q" style="width:${h*.55|0}px;height:${h}px;font-size:${h*.4|0}px">?</div>`:`<img src="${D(d)}" style="height:${h}px;width:${h*.55|0}px;object-fit:contain">`;
+const warn=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#da352f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg>`;
+// Newest first. The newest is the drink being scanned, drawn large with "あと N本" as the voice says it.
+const cur=`<div class="big"><div class="row1">${thumb('cola',104)}<div style="display:flex;flex-direction:column;gap:10px"><span class="t">10:47</span><span class="rem">あと4本</span></div></div></div>`;
+
+const A=`<h2>補充の記録</h2><div class="log">${cur}
+${[
+ ['10:46','?','+1',''],
+ ['10:45','tea','−1',''],
+ ['10:44','water','!','sel'],
+ ['10:43','tea','+2',''],
+ ['10:41','water','+3',''],
+].map(([t,d,n,c])=>`<div class="${c}" style="display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid #e5e5e5">
+<span class="t${c?' red':''}" style="width:46px">${t}</span>${thumb(d,44)}${n==='!'?`<span style="margin-left:auto;display:flex;align-items:center;gap:4px" class="n red">${warn}2段</span>`:`<span class="n${n==='+1'?' red':''}">${n}</span>`}</div>`).join('')}
+</div><div class="done">完了する</div>`;
+
+const B=`<h2>補充した飲料</h2><div class="log">${cur}
+${[
+ ['water','+3',[['10:41','+3'],['10:44','⚠ 2段','r']],'sel'],
+ ['tea','+1',[['10:43','+2'],['10:45','−1']],''],
+ ['?','+1',[['10:46','+1']],''],
+].map(([d,n,ev,c])=>`<div class="${c}" style="display:flex;gap:12px;padding:10px 16px;border-bottom:1px solid #e5e5e5;align-items:flex-start">${thumb(d,64)}
+<div style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="n${c?' red':''}" style="margin-left:0">${n}</span>${ev.map(([t,v,r])=>`<span class="t${r?' red':''}" style="white-space:nowrap;${r?'font-weight:800':''}">${t}　${v}</span>`).join('')}</div></div>`).join('')}
+</div><div class="done">完了する</div>`;
+
+const C=`<h2>補充の記録</h2><div class="log">${cur}
+${[
+ ['?','+1'],
+ ['tea','−1'],
+ ['ERR'],
+ ['tea','+2'],
+ ['water','+3'],
+].map(([d,n])=>d==='ERR'?`<div class="sel" style="display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid #e5e5e5">${thumb('water',44)}<span class="red" style="font-size:18px;font-weight:800">10:44</span><span class="n red" style="display:flex;align-items:center;gap:2px;font-size:20px">${warn}2段</span></div>`
+ :`<div style="display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid #e5e5e5">${thumb(d,44)}<span class="n${n==='+1'?' red':''}">${n}</span></div>`).join('')}
+</div><div class="done">完了する</div>`;
+
+const V={A,B,C},only=new URLSearchParams(location.search).get('a');
+const label={A:'A　1行に1つの出来事（レシート型）',B:'B　飲料ごと＋その下に時刻',C:'C　時刻はエラーにだけ付ける'};
+for(const k of only?[only]:['A','B','C']){
+  if(!only)document.body.insertAdjacentHTML('beforeend',`<div class="cap">${label[k]}</div>`);
+  const f=document.createElement('iframe');f.src=FIX;document.body.append(f);
+  f.addEventListener('load',()=>{const d=f.contentDocument;d.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);d.querySelector('aside').innerHTML=V[k]});
+}
+if(only)document.body.style.cssText='margin:0;padding:0;background:#fff;display:block';
+</script></body></html>

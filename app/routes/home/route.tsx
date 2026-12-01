@@ -24,6 +24,7 @@ import {
   useRobotResumeFailure,
 } from "~/domains/operations"
 import { useRequestManualStart } from "~/domains/restocking"
+import { useSmartShelfConnected } from "~/domains/shelf"
 import {
   useAutoPnpOperating,
   useRobotActions,
@@ -147,6 +148,9 @@ export default function HomePage() {
   const requestManualStart = useRequestManualStart()
   const robotRunning = useRobotRunning()
   const manualReplenishmentAvailable = hasShelfClient(useSelectedStore())
+  const smartShelfConnected = useSmartShelfConnected()
+  // Only a store with a stock shelf can lose it.
+  const shelfConnected = !manualReplenishmentAvailable || smartShelfConnected
   function showManualReplenishment() {
     if (isActiveRequest(manualReplenishmentRequest)) {
       void navigate(ROUTES.manual().pathname)
@@ -231,6 +235,7 @@ export default function HomePage() {
       idleScreenEnabled={idleScreenEnabled}
       onWake={() => setIdle(false)}
       onAttentionPanelChange={setAttentionPanelOpen}
+      shelfConnected={shelfConnected}
     />
   )
 }

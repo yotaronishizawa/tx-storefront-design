@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>右の欄に補充する飲料 2案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#e5e5e5;padding:24px}
+.cap{width:1180px;margin:0 0 10px}
+.cap h2{font-size:24px;font-weight:800}
+.cap p{font-size:18px;color:#525252;margin-top:4px;line-height:1.5}
+.f{position:relative;width:1180px;height:820px;background:#fff;overflow:hidden;margin-bottom:48px;display:flex;flex-direction:column}
+.hd{height:70px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #e5e5e5}
+.hd .lg{font-weight:800;font-size:20px;margin-right:8px}
+.pill{height:44px;display:flex;align-items:center;gap:6px;padding:0 16px;border-radius:12px;background:#f5f5f5;font-size:18px;font-weight:700}
+.pill.y{background:#f2c13a}
+.sp{flex:1}
+.bd{flex:1;display:flex;min-height:0}
+.left{width:190px;flex:none;background:#fafafa;border-right:1px solid #e5e5e5;padding:18px 16px;display:flex;flex-direction:column}
+.left h3{font-size:22px;font-weight:800}
+.left p{font-size:18px;color:#525252;margin-top:6px;line-height:1.4}
+.left .done{margin-top:auto;height:60px;border-radius:12px;background:#f2c13a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.right{flex:1;position:relative;padding:24px 32px 0;display:flex;flex-direction:column;min-width:0}
+.robot{position:absolute;right:24px;top:18px;height:48px;display:flex;align-items:center;gap:8px;padding:0 18px;border:2px solid #d4d4d4;border-radius:12px;font-size:18px;font-weight:700;background:#fff}
+.title{font-size:30px;font-weight:800;line-height:1.3;margin-top:6px}
+/* list */
+.list{margin-top:24px;display:flex;flex-direction:column;gap:10px;overflow:hidden;flex:1;min-height:0}
+.row{display:flex;align-items:center;gap:16px;border:2px solid #e5e5e5;border-radius:12px;padding:0 20px;height:76px;flex:none}
+.row .no{font-size:22px;font-weight:800;color:#525252;width:24px;text-align:center}
+.row img{height:56px;width:44px;object-fit:contain;mix-blend-mode:multiply}
+.row .nm{font-size:24px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .q{font-size:24px;font-weight:800;white-space:nowrap}
+.bar{width:180px;display:flex;flex-direction:column;gap:6px}
+.bar span{font-size:18px;font-weight:700;color:#737373;white-space:nowrap}
+.bar.low span{color:#d33a2c}
+.bar i{display:block;height:10px;border-radius:5px;background:#e5e5e5;position:relative;overflow:hidden}
+.bar i b{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#a3a3a3}
+.bar.low i b{background:#d33a2c}
+.fadeb{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,#fff)}
+/* B: big rows */
+.big{margin-top:28px;display:flex;flex-direction:column;gap:14px}
+.big .row{height:112px;gap:22px;padding:0 28px}
+.big .row img{height:88px;width:64px}
+.big .row .nm{font-size:32px}
+.big .row .q{font-size:32px}
+.big .bar{width:200px}
+.more{margin-top:16px;font-size:20px;font-weight:700;color:#525252}
+/* B2: 2x2 tiles */
+.tiles{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tile{border:2px solid #e5e5e5;border-radius:16px;padding:22px 24px;display:flex;gap:20px;align-items:center;height:210px}
+.tile img{height:150px;width:96px;object-fit:contain;mix-blend-mode:multiply}
+.tile .tx{display:flex;flex-direction:column;gap:12px;min-width:0;flex:1}
+.tile .nm{font-size:30px;font-weight:800;line-height:1.25}
+.tile .q{font-size:30px;font-weight:800}
+.tile .bar{width:100%}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const ROWS=[
+ ['lemon','三ツ矢 レモン',12,10,true],['cola','コカ・コーラ',21,14,true],['coffee','ボス ブラック',12,16,true],['tea','お〜いお茶',6,20,true],
+ ['tea','お〜いお茶 2L',5,45,false],['sports','ポカリスエット',8,52,false],['water','い・ろ・は・す',4,60,false],['grape','ファンタ グレープ',3,70,false]];
+const bar=(p,low)=>`<div class="bar ${low?'low':''}"><span>${low?'売場が残りわずか':'売場の残り'}</span><i><b style="width:${p}%"></b></i></div>`;
+const row=([img,nm,q,p,low],i)=>`<div class="row"><span class="no">${i+1}</span><img src="${D(img)}"><span class="nm">${nm}</span><span class="q">目安 ${q}本</span>${bar(p,low)}</div>`;
+const frame=inner=>`<div class="f"><div class="hd"><span class="lg">TX</span><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span><span class="sp"></span><span class="pill">停止中</span><span class="pill">使い方</span><span class="pill">日本語</span></div>
+<div class="bd"><div class="left"><h3>補充の記録</h3><p>補充した飲料はまだありません</p><div class="done">完了する</div></div>
+<div class="right"><div class="robot">⇅ ロボットを上下に動かす</div>${inner}</div></div></div>`;
+const V=[
+['A. 一覧をそのまま全部','「飲料を見る」の「在庫棚に入れる」と同じ行を、右の欄にそのまま。急ぐ順に全部並べ、下はスクロール。見出しは今の指示の文を短くして残す。',
+ `<div class="title">次の飲料をスキャンしてください</div><div class="list">${ROWS.map(row).join('')}</div><div class="fadeb"></div>`],
+['B. 売場が残りわずかの飲料だけを大きく','赤の「売場が残りわずか」の飲料だけを、行を大きくして出す。ほかの飲料は件数だけ。残りわずかが0件なら A と同じ一覧に戻す（案）。',
+ `<div class="title">次の飲料をスキャンしてください</div><div class="big">${ROWS.filter(r=>r[4]).map(row).join('')}</div><div class="more">ほか ${ROWS.filter(r=>!r[4]).length}種類</div>`],
+['B\'. B を 2×2 の大きなカードで','B と同じ4件を、写真を大きくしたカードで。少し離れても写真で見分けられる。5件目以降は出さない。',
+ `<div class="title">次の飲料をスキャンしてください</div><div class="tiles">${ROWS.filter(r=>r[4]).map(([img,nm,q,p,low])=>`<div class="tile"><img src="${D(img)}"><div class="tx"><span class="nm">${nm}</span><span class="q">目安 ${q}本</span>${bar(p,low)}</div></div>`).join('')}</div>`],
+];
+document.body.innerHTML=V.map(([h,p,inner],i)=>`<div class="cap" id="v${i}"><h2>${h}</h2><p>${p}</p></div>${frame(inner)}`).join('');
+</script>
+</body></html>

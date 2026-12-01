@@ -40,7 +40,7 @@ export function SkuRemovalPanel({
       className="overflow-hidden rounded-lg border-2 border-error bg-default"
     >
       <div className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-2 p-2">
-        <ProductThumb className="h-16 w-8" sku={sku} />
+        <ProductThumb equalArea className="h-16 w-8" sku={sku} />
         <div className="min-w-0">
           <p className="truncate text-xs/tight font-bold">
             {getLocalizedSkuName(sku, i18n.language) || skuId}

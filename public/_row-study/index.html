@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>row study</title>
+<style>
+/* The red-lane screen with real lane counts (Yotaro 2026-11-20): rows 2-5
+   hold 16 lanes, row 1 holds 12, so the whole cabinet leaves a lane ~10px.
+   Here only the target row is drawn large; where it is in the walk-in is
+   told by a smaller drawing, four ways. */
+:root{--bg:#fff;--subtle:#f5f5f5;--t1:#171717;--t2:#525252;--t3:#a3a3a3;--line:#e5e5e5;--red:#da352f;--redbg:#fdecea;--yellow:#f5c000}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;background:#888;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 0}
+body.one{padding:0;background:#fff;display:block}
+.cap{color:#fff;font-size:20px;font-weight:700;width:1000px}
+.frame{position:relative;width:1000px;height:720px;background:var(--bg);overflow:hidden;display:grid;grid-template-rows:72px 1fr}
+header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line)}
+.pill{height:44px;padding:0 16px;border-radius:999px;background:var(--subtle);display:flex;align-items:center;font-size:18px;font-weight:700}
+.pill.y{background:var(--yellow)}
+.logo{font-weight:800;font-size:18px}
+.body{display:grid;grid-template-columns:208px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column}
+aside h2{font-size:20px;padding:20px 16px 8px}
+.cur{background:var(--redbg);padding:16px;display:flex;justify-content:center}
+.q{width:62px;height:96px;border:2px dashed var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--red);font-weight:800}
+.done{margin:auto 16px 16px;height:56px;border-radius:8px;background:#e5e5e5;color:var(--t3);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+main{position:relative;min-width:0;overflow:hidden;padding:24px 32px 20px;display:flex;flex-direction:column;min-height:0}
+h1{font-size:30px;line-height:38px;font-weight:800}
+.sub{font-size:20px;color:var(--t2)}
+/* the enlarged row */
+.row{display:flex;gap:3px;height:var(--rh,104px);padding:4px 4px 0;background:var(--subtle);border:4px solid #171717;border-radius:4px;position:relative}
+.ln{flex:1;display:flex;align-items:flex-end;justify-content:center;min-width:0;border-radius:2px}
+.ln img{max-height:90%;max-width:100%;mix-blend-mode:multiply}
+.ln.on{outline:3px solid var(--red);outline-offset:-1px;background:var(--redbg)}
+/* the lane's contents, side view */
+.zoom{position:relative;background:var(--redbg);border:3px solid var(--red);border-radius:12px;padding:10px 20px 6px;height:var(--zh,178px);display:flex;flex-direction:column}
+.zoom .bot{flex:1;min-height:0;display:flex;justify-content:space-around;align-items:flex-end;position:relative}
+.zoom .bot img{height:calc(var(--zh) - 56px);width:auto;max-width:11%;object-fit:contain;mix-blend-mode:multiply;position:relative;z-index:1}
+.zoom .plate{position:absolute;left:0;right:0;bottom:0;height:34%;background:#c9cdd2;border:2px solid #8a8f96;border-radius:4px 4px 0 0;clip-path:polygon(0 60%,22% 0,100% 0,100% 100%,0 100%);z-index:2;opacity:.9}
+.zoom .ends{display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:var(--t2);margin-top:2px}
+.foot{display:flex;justify-content:flex-end;gap:12px;align-items:baseline;font-size:18px;color:var(--t2);margin-top:6px}
+.foot a{font-size:20px;font-weight:800;color:var(--t1);text-decoration:underline;text-underline-offset:4px}
+/* small whole-walk-in drawing */
+.mini{display:flex;align-items:flex-end;gap:8px}
+.mcab{display:flex;flex-direction:column;border:2px solid #c7c7c7;background:#fff}
+.mcab .mr{display:flex;gap:1px;padding:1px}
+.mcab .mr+.mr{border-top:2px solid #c7c7c7}
+.mcab .ml{flex:1;background:#e5e5e5}
+.mcab.t{border-color:#171717}.mcab.t .mr+.mr{border-top-color:#171717}
+.mcab .mr.on{background:#171717}.mcab .mr.on .ml{background:#8a8a8a}
+.mcab .ml.on{background:var(--red)!important}
+.door{color:#c7c7c7}
+.rail{display:flex;flex-direction:column;background:#171717;border-radius:4px 0 0 4px;padding:3px 0}
+.rail span{flex:1;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#8a8a8a;width:28px}
+.rail span.on{color:#fff;font-size:22px}
+svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const all=['cola','energy','sparkling','milktea','lemon','water','tea','coffee','sports','orange','grape'];
+// target: cabinet ?c= (0 by the door; 1, the middle, by default), row 2, lane 5 from the left
+const LANES=r=>r===1?12:16, TC=+(new URLSearchParams(location.search).get('c')??1),TR=2,TL=4;
+const lanePic=(c,r,k)=>all[(c*7+r*3+k*5)%all.length];
+const door=(h,w=h*.42|0)=>`<svg class="door" width="${w}" height="${h}" viewBox="0 0 30 72" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M3 70V3h22v67"/><path d="M3 3l16 7v62L3 70"/></svg>`;
+// the target row, large
+const row=(h=104,extra='')=>`<div class="row" style="--rh:${h}px" ${extra}>${Array.from({length:LANES(TR)},(_,k)=>{const on=k===TL;return `<div class="ln${on?' on':''}" ${on?'data-src':''}><img src="${D(on?'water':lanePic(TC,TR,k))}"></div>`}).join('')}</div>`;
+// the lane, side view
+const zoom=(h=178)=>`<div class="zoom" style="--zh:${h}px" data-dst><div class="bot">${Array.from({length:8},()=>`<img src="${D('water')}">`).join('')}<div class="plate"></div></div><div class="ends"><span>手前</span><span>奥</span></div></div>`;
+// all three cabinets small, the target row dark and its lane red
+function mini(w=64,h=92,{rows=true}={}){return `<div class="mini">${door(h*.8|0)}${[0,1,2].map(c=>`<div class="mcab${c===TC?' t':''}" style="width:${w}px;height:${h}px">${[5,4,3,2,1].map(r=>`<div class="mr${c===TC&&r===TR&&rows?' on':''}" style="flex:1" ${c===TC&&r===TR?'data-minirow':''}>${Array.from({length:LANES(r)},(_,k)=>`<span class="ml${c===TC&&r===TR&&k===TL?' on':''}"></span>`).join('')}</div>`).join('')}</div>`).join('')}</div>`}
+const foot=`<div class="foot"><span>飲料を合わせたけど直らない？</span><a>手順に従って復旧</a></div>`;
+const head=`<h1>このレーンを下の並びにしてください</h1><div class="sub">スキャンせずに飲料が取り出されました。</div>`;
+const V={};
+// 1: the whole walk-in small at the top left; a grey wedge widens from its row to the large row.
+V[1]=()=>`${head}<div style="margin-top:16px">${mini(70,96)}</div><div style="margin-top:28px">${row(104)}</div><div style="margin-top:24px">${zoom(170)}</div>${foot}`;
+// 2: the target cabinet as a fisheye: its other rows squeezed thin, the target row full size; the other cabinets small beside it.
+V[2]=()=>{const thin=r=>`<div style="height:20px;display:flex;gap:3px;padding:2px 4px;background:#fafafa;${r<5?'border-top:3px solid #171717':''}">${Array.from({length:LANES(r)},()=>`<span style="flex:1;background:#e5e5e5;border-radius:1px"></span>`).join('')}</div>`;
+ return `${head}<div style="margin-top:20px;display:flex;align-items:stretch;gap:0">
+  <div class="rail" style="height:auto">${[5,4,3,2,1].map(n=>`<span class="${n===TR?'on':''}" style="${n===TR?'flex:0 0 104px':'flex:0 0 23px;font-size:16px'}">${n}</span>`).join('')}</div>
+  <div style="flex:1;border:4px solid #171717;border-left:0;display:flex;flex-direction:column">${thin(5)}${thin(4)}${thin(3)}<div style="border-top:3px solid #171717;border-bottom:3px solid #171717">${row(104,'style="border:0;border-radius:0"')}</div>${thin(1).replace('border-top:3px solid #171717','')}</div></div>
+  <div style="margin-top:22px">${zoom(150)}</div>${foot}`};
+// 3: the walk-in as one full-width strip; the large row drops straight down from the target row like a magnifier.
+V[3]=()=>`${head}<div style="margin-top:16px;display:flex;justify-content:center">${mini(150,74)}</div><div style="margin-top:26px">${row(100)}</div><div style="margin-top:24px">${zoom(160)}</div>${foot}`;
+// 4: the large row with the row-number post at its left; the walk-in only as a small map at the right of the heading.
+V[4]=()=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div>${head}</div>${mini(44,62,{rows:true})}</div>
+  <div style="margin-top:28px;display:flex">${`<div class="rail" style="height:104px"><span class="on">2</span></div>`}<div style="flex:1">${row(104,'style="border-radius:0 4px 4px 0"')}</div></div><div style="margin-top:24px">${zoom(178)}</div>${foot}`;
+
+// The fisheye of 2 as a function, so 5 and 6 can reuse it.
+const fish=(rh=104)=>{const thin=r=>`<div style="height:20px;display:flex;gap:3px;padding:2px 4px;background:#fafafa;${r<5?'border-top:3px solid #171717':''}">${Array.from({length:LANES(r)},()=>`<span style="flex:1;background:#e5e5e5;border-radius:1px"></span>`).join('')}</div>`;
+ return `<div style="flex:1;min-width:0;display:flex;align-items:stretch"><div class="rail" style="height:auto">${[5,4,3,2,1].map(n=>`<span class="${n===TR?'on':''}" style="${n===TR?`flex:0 0 ${rh}px`:'flex:0 0 23px;font-size:16px'}">${n}</span>`).join('')}</div>
+  <div style="flex:1;min-width:0;border:4px solid #171717;border-left:0;display:flex;flex-direction:column">${thin(5)}${thin(4)}${thin(3)}<div style="border-top:3px solid #171717;border-bottom:3px solid #171717">${row(rh,'style="border:0;border-radius:0"')}</div>${thin(1).replace('border-top:3px solid #171717','')}</div></div>`};
+// a cabinet that is not the target, squeezed to a narrow column: five empty rows
+const slim=(w=40)=>`<div style="width:${w}px;flex-shrink:0;align-self:stretch;border:3px solid #c7c7c7;display:flex;flex-direction:column;background:#fff">${[5,4,3,2,1].map((r,i)=>`<div style="flex:${r===TR?'0 0 '+(104+6)+'px':'1'};${i?'border-top:2px solid #c7c7c7':''}"></div>`).join('')}</div>`;
+// 5: 2, squeezed sideways too: the door and the other cabinets stay in place as narrow columns.
+V[5]=()=>`${head}<div style="margin-top:20px;display:flex;align-items:stretch;gap:10px"><div style="align-self:flex-end;flex-shrink:0">${door(150,34)}</div>${slim().repeat(TC)}${fish()}${slim().repeat(2-TC)}</div>
+  <div style="margin-top:22px">${zoom(150)}</div>${foot}`;
+// 6: 2, with the small walk-in map at the right of the heading (as 4).
+V[6]=()=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div>${head}</div>${mini(44,62)}</div><div style="margin-top:20px;display:flex">${fish()}</div>
+  <div style="margin-top:22px">${zoom(150)}</div>${foot}`;
+
+// 2-b with the map moved off the heading's line (Yotaro 2026-11-20), three places.
+// 7: its own line between the heading and the fisheye, at the left where the door is.
+V[7]=()=>`${head}<div style="margin-top:16px">${mini(44,62)}</div><div style="margin-top:12px;display:flex">${fish(96)}</div>
+  <div style="margin-top:20px">${zoom(140)}</div>${foot}`;
+// 8: at the left of the fisheye, level with the target row.
+V[8]=()=>`${head}<div style="margin-top:20px;display:flex;align-items:center;gap:16px"><div style="flex-shrink:0">${mini(30,62)}</div>${fish()}</div>
+  <div style="margin-top:22px">${zoom(150)}</div>${foot}`;
+// 9: down in the free corner left of the recovery link.
+V[9]=()=>`${head}<div style="margin-top:20px;display:flex">${fish()}</div>
+  <div style="margin-top:22px">${zoom(150)}</div><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:10px"><div>${mini(44,62)}</div>${foot.replace('margin-top:6px','')}</div>`;
+function frame(v){return `<div class="frame v${v}" data-v="${v}"><header><span class="logo">TX</span><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span><span style="flex:1"></span><span class="pill">停止中</span><span class="pill">使い方</span><span class="pill">日本語</span></header>
+ <div class="body"><aside><h2>補充した飲料</h2><div class="cur"><div class="q">?</div></div><div class="done">完了する</div></aside><main>${V[v]()}</main></div></div>`}
+// lines: a grey wedge from the small row to the large row (1, 3), a red line from the red lane to its contents (all)
+function lines(f){const m=f.querySelector('main'),o=m.getBoundingClientRect(),r=Math.round,v=f.dataset.v;let g='';
+ const big=f.querySelector('.row').getBoundingClientRect(),src=f.querySelector('[data-src]').getBoundingClientRect(),dst=f.querySelector('[data-dst]').getBoundingClientRect();
+ const mr=f.querySelector('[data-minirow]');
+ if(mr&&(v==='1'||v==='3')){const a=mr.getBoundingClientRect();g+=`<polygon points="${r(a.left-o.left)},${r(a.bottom-o.top)} ${r(a.right-o.left)},${r(a.bottom-o.top)} ${r(big.right-o.left)},${r(big.top-o.top)} ${r(big.left-o.left)},${r(big.top-o.top)}" fill="#000" fill-opacity=".07"/>`}
+ const cx=r((src.left+src.right)/2-o.left);g+=`<line x1="${cx}" y1="${r(src.bottom-o.top)}" x2="${cx}" y2="${r(dst.top-o.top)}" stroke="#da352f" stroke-width="3"/><circle cx="${cx}" cy="${r(src.bottom-o.top)}" r="4" fill="#da352f"/>`;
+ m.insertAdjacentHTML('beforeend',`<svg class="lines">${g}</svg>`)}
+const label={1:'1　全体を左上に小さく → 灰色のくさびで段を拡大',2:'2　対象の棚を魚眼に：ほかの段は細く、対象の段だけ大きく',3:'3　全体を横いっぱいの帯に → 真下に段を拡大（虫めがね）',4:'4　段の番号の柱＋段だけ。全体は見出しの右に小さな地図',5:'2-a　魚眼を横にも：扉とほかの棚を細い柱として同じ並びに残す',6:'2-b　魚眼＋見出しの右に小さな地図',7:'2-b1　地図を見出しと魚眼の間の行に（左寄せ）',8:'2-b2　地図を魚眼の左に（対象の段と同じ高さ）',9:'2-b3　地図を左下の空き（復旧リンクの左）に'};
+const only=new URLSearchParams(location.search).get('v');
+if(only){document.body.className='one';document.body.insertAdjacentHTML('beforeend',frame(only))}
+else for(const v of ['7','8','9','6','2','5','1','3','4'])document.body.insertAdjacentHTML('beforeend',`<div class="cap">${label[v]}</div>${frame(v)}`);
+addEventListener('load',()=>document.querySelectorAll('.frame').forEach(lines));
+</script></body></html>

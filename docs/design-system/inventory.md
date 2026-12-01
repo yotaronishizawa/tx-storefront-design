@@ -638,6 +638,8 @@ Three different number-badge styles: dark circle, grey square, grey pill.
 6. **`SupportContact`.** Variants: card and strip. A tappable `tel:` link.
    - Replaces AttentionSupport (`attention-layout.tsx:100`), ContactStrip (`help-parts.tsx:87`) and the help contact section (`video-tutorial-dialog.tsx:274`).
    - Would let MessageDialog show the number as a tappable block instead of the `TEL: {phone}` text (`robot-start.ts:94`, `action-results.ts:319`, `scan-alert-dialog.tsx:40`, `use-layout-editor.ts:392`).
+6a. **`NoticeBand`** (built 2026-12-01, `components/notice-band/notice-band.tsx`, catalog `#notice-band`, every state at `/notice-band`). Home's one band above the task cards: always there, always 72px; attention (cause icon + red "!", "Respond") or call (number and code side by side, or what to tell).
+   - Replaces Home's old cause bar and the stacked `HomeIssueBar` on Federico's `storeconsole-v2`.
 7. **`StatusPill` / `Badge` / `Chip`.** Tones (neutral, success, warning, error, primary, inverse, plus an attention blink) × sizes (xs to xl), with an optional dot or icon.
    - Replaces the 4 robot-status pills (`home-robot-status.tsx:115`, `robot-power-dialog.tsx:55`, `walk-in-view.tsx:60`, idle `:293`), footer chips, ManualSessionStatus chips, the duplicated "not on display" chip, the 3 "unsent changes" chips, the 2 environment labels, the 2 offline indicators, the in-progress pill, and RowChip.
 8. **`SectionHeading` with a yellow bar, plus a `PageHeader`** (title, subtitle, leading slot, actions).

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>完了するとロボットのボタン</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#e5e5e5;padding:20px;width:1240px}
+.grid{display:grid;grid-template-columns:repeat(2,580px);gap:28px 40px}
+.v h2{font-size:24px;font-weight:800}
+.v p{font-size:18px;color:#525252;margin:4px 0 10px;line-height:1.45;min-height:78px}
+/* actual size: header 70, left 192px (11rem + page padding) */
+.f{width:580px;height:820px;background:#fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 1px #bbb;border-radius:6px}
+.hd{height:70px;flex:none;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;gap:10px;padding:0 20px}
+.pill{height:44px;padding:0 14px;border-radius:12px;background:#f5f5f5;display:flex;align-items:center;font-size:18px;font-weight:700}
+.pill.y{background:#f2c13a}
+.bd{flex:1;display:flex;min-height:0}
+.left{width:192px;flex:none;border-right:2px solid #e5e5e5;display:flex;flex-direction:column}
+.left h3{font-size:20px;font-weight:700;padding:24px 16px 12px}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px 16px;border-bottom:2px solid #e5e5e5}
+.top img{height:112px;width:56px;object-fit:contain}
+.top b{font-size:34px;font-weight:700}.top b small{color:#a3a3a3}
+.lr{display:flex;align-items:center;gap:12px;height:68px;padding:0 16px;border-bottom:1px solid #e5e5e5}
+.lr img{height:56px;width:32px;object-fit:contain}
+.lr .n{margin-left:auto;font-size:22px;font-weight:700}.lr .n small{color:#a3a3a3}
+.lr .w{font-size:18px;font-weight:700;white-space:nowrap}
+.foot{margin-top:auto;border-top:1px solid #e5e5e5;padding:24px 16px;display:flex;flex-direction:column;gap:12px}
+.done{height:60px;flex:none;border-radius:12px;background:#f2c13a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}.pair .done{flex:1}
+.ob{height:52px;border:2px solid #d4d4d4;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font-size:18px;font-weight:700;white-space:nowrap}
+.sep{height:1px;background:#e5e5e5;margin:0 -16px}
+.right{flex:1;background:#f5f5f5;padding:24px 24px;min-width:0;overflow:hidden}
+.title{font-size:30px;font-weight:700;line-height:1.25}
+.li{display:flex;align-items:center;gap:12px;border:2px solid #e5e5e5;border-radius:12px;height:76px;padding:0 14px;background:#fff;margin-top:12px;white-space:nowrap}
+.li img{height:56px;width:32px;object-fit:contain}.li b{font-size:20px}
+/* ① */
+.pair{display:flex;gap:8px}
+.sq{width:60px;height:60px;flex:none;border:2px solid #d4d4d4;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700}
+.sq .ic{font-size:24px;line-height:1}.sq .lb{font-size:18px;line-height:1.1}
+/* ② */
+.toolrow{display:flex;align-items:center;gap:8px;margin:0 -16px;padding:12px 16px;border-top:1px solid #e5e5e5;border-bottom:1px solid #e5e5e5}
+.toolrow .ic{width:32px;height:32px;flex:none;border-radius:16px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.toolrow .tx{font-size:18px;font-weight:700;line-height:1.25;white-space:nowrap}
+.toolrow .ch{margin-left:auto;color:#a3a3a3;font-size:24px}
+.foot.row2{padding-top:0;border-top:0}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const HD=`<div class="hd"><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span></div>`;
+const REC=`<h3>補充の記録</h3><div class="top"><img src="${D('coffee')}"><b>1<small>/10</small></b></div>
+ <div class="lr"><img src="${D('cola')}"><span class="n">1<small>/0</small></span></div>
+ <div class="lr"><img src="${D('tea')}"><span class="w">取り出し</span><span class="n">−2</span></div>`;
+const RIGHT=`<div class="right"><div class="title">スキャナーで飲料をスキャンして、在庫棚に入れてください</div>${[['lemon','三ツ矢 レモン'],['coffee','ボス ブラック'],['cola','コカ・コーラ'],['tea','お〜いお茶']].map(([i,n])=>`<div class="li"><img src="${D(i)}"><b>${n}</b></div>`).join('')}</div>`;
+const F=foot=>`<div class="f">${HD}<div class="bd"><div class="left">${REC}${foot}</div>${RIGHT}</div></div>`;
+const DONE=`<div class="done">完了する</div>`;
+const V=[
+['B2（前回）','「⇅ ロボット上下」のボタンを「完了する」の上に、線で分けて置く。形は同じ角丸の長方形なので、同じ種類のボタンが2つ並んで見える',
+ F(`<div class="foot"><div class="ob">⇅ ロボット上下</div><div class="sep"></div>${DONE}</div>`)],
+['①-a 主ボタンの横にアイコンと短い言葉の四角','「完了する」と同じ行の左に、60pxの四角（⇅と「上下」）。大きさと形が違うので別の種類に見える。「完了する」の幅は約92pxになる',
+ F(`<div class="foot"><div class="pair"><div class="sq"><span class="ic">⇅</span><span class="lb">上下</span></div>${DONE}</div></div>`)],
+['①-b 主ボタンの横にアイコンだけの四角','①-a から言葉を消す。最も小さいが、⇅だけでロボットの上下と分かるかが懸念',
+ F(`<div class="foot"><div class="pair"><div class="sq"><span class="ic" style="font-size:28px">⇅</span></div>${DONE}</div></div>`)],
+['② 道具を「行」にして、終えるのだけをボタンに','「完了する」の上に、枠のない行（丸いアイコン＋「ロボットを上下に動かす」の2段）。ボタンが並ばない。記録の行と同じ並びに見えないよう、上下を線で区切る',
+ F(`<div class="foot row2"><div class="toolrow"><span class="ic">⇅</span><span class="tx">ロボットを<br>上下に動かす</span></div>${DONE}</div>`)],
+];
+document.body.innerHTML=`<div class="grid">${V.map(([h,p,f])=>`<div class="v"><h2>${h}</h2><p>${p}</p>${f}</div>`).join('')}</div>`;
+</script>
+</body></html>

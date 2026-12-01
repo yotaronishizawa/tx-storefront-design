@@ -34,7 +34,7 @@ export function RecommendationListRow({
   return (
     <article className="grid min-h-24 grid-cols-[76px_minmax(0,1fr)_112px_56px] items-center gap-4 rounded-md border border-default bg-default px-4 py-3">
       <div className="flex h-20 items-center justify-center rounded-sm bg-subtle">
-        <ProductThumb className="h-18 w-12 shrink-0" markCut sku={sku} />
+        <ProductThumb equalArea className="h-18 w-12 shrink-0" markCut sku={sku} />
       </div>
 
       <div className="min-w-0">

@@ -10,6 +10,7 @@ export default [
   layout("routes/layout.tsx", [
     route("login", "routes/login/route.tsx"),
     route("design-system", "routes/design-system/route.tsx"),
+    route("notice-band", "routes/notice-band/route.tsx"),
 
     layout("routes/protected-layout.tsx", [
       layout("routes/chrome-layout.tsx", [

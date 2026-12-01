@@ -116,7 +116,7 @@ export function RestockVariantBScreen({
             <>
               <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
                 <div className="flex min-w-0 items-center gap-4">
-                  <ProductThumb className="h-24 w-14 shrink-0" sku={sku} />
+                  <ProductThumb equalArea className="h-24 w-14 shrink-0" sku={sku} />
                   <div className="min-w-0">
                     <h2 className="text-xl/snug font-bold wrap-break-word text-primary">
                       {getLocalizedSkuName(sku, i18n.language) || skuId}

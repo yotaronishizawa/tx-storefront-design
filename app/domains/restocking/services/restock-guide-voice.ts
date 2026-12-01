@@ -14,6 +14,13 @@ import {
   type ShelfLocation,
 } from "~/model/shelf"
 import { getLocalizedSkuName } from "~/model/sku"
+import {
+  captionFor,
+  captionWhilePlaying,
+  hideVoiceCaption,
+  PROTOTYPE_VOICE_MUTED,
+  showVoiceCaption,
+} from "~/utils/voice-caption"
 
 import { readRestockingState } from "../restocking-store"
 import {
@@ -246,6 +253,7 @@ function say(key: RecordedLine) {
   globalThis.speechSynthesis?.cancel()
   playing?.pause()
   playing = new Audio(clip)
+  captionWhilePlaying(playing, translate(key))
   void playing.play().catch(() => speak(translate(key)))
 }
 
@@ -255,9 +263,18 @@ function speak(text: string) {
     return
   }
   playing?.pause()
+  // Muted: no speech at all, only the subtitle for about as long as it would
+  // take to say (Yotaro 2026-11-25). Speech at volume 0 still sounded.
+  if (PROTOTYPE_VOICE_MUTED) {
+    synth.cancel()
+    captionFor(text, Math.max(1500, text.length * 160))
+    return
+  }
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = SPEECH_LANGUAGES[readLanguage()] ?? "ja-JP"
   utterance.rate = 1.05
+  utterance.addEventListener("start", () => showVoiceCaption(text, utterance))
+  utterance.addEventListener("end", () => hideVoiceCaption(utterance))
   // Each placement replaces what is still being said: the newest is what matters.
   synth.cancel()
   synth.speak(utterance)
@@ -270,6 +287,20 @@ function getAudioContext(): AudioContext | null {
   return audioContext
 }
 
+/**
+ * A drink reaching its recommended count says so once; more of it after that
+ * only gets a short note, never "over the count" (Yotaro 2026-11-29: the
+ * count is a guide, and the old "推奨本数を超えています" made stores stop
+ * restocking; Slack #dev-store-console 2026-11-25, RRMS-142).
+ */
+export function announceRestockComplete() {
+  speak(translate("restockVoiceComplete"))
+}
+
+export function playConfirmNote() {
+  playChime("other")
+}
+
 /** Two rising notes for the planned lane, one low note anywhere else. */
 function playChime(kind: "other" | "target") {
   const context = getAudioContext()
@@ -277,13 +308,18 @@ function playChime(kind: "other" | "target") {
     return
   }
   const notes = kind === "target" ? [880, 1320] : [520]
+  captionFor(kind === "target" ? "♪ ピンポン" : "♪ ポン", 900)
+  if (PROTOTYPE_VOICE_MUTED) {
+    return
+  }
+  const peak = 0.3
   notes.forEach((frequency, index) => {
     const start = context.currentTime + index * 0.14
     const oscillator = context.createOscillator()
     const gain = context.createGain()
     oscillator.frequency.value = frequency
     gain.gain.setValueAtTime(0.0001, start)
-    gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02)
+    gain.gain.exponentialRampToValueAtTime(peak, start + 0.02)
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22)
     oscillator.connect(gain).connect(context.destination)
     oscillator.start(start)

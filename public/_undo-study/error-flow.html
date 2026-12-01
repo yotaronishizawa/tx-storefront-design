@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>赤いレーンの取り消しの流れ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;padding:16px 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 20px}
+.cell h3{font-size:19px;font-weight:800}
+.cell p{font-size:15px;color:#555;margin:2px 0 8px;line-height:1.45;min-height:44px}
+.wrap{width:560px;height:389px;overflow:hidden;border:1px solid #ccc;border-radius:6px}
+.f{position:relative;width:800px;height:556px;background:url(err-undo.jpg) 0 0/800px 556px;transform:scale(.7);transform-origin:0 0}
+.f>*{position:absolute}
+.pink{background:rgb(254,237,233)}
+.pane{background:rgb(245,245,245)}
+.unsel{width:42px;height:80px;border:4px solid rgb(254,237,233);border-radius:6px}
+.dot{width:22px;height:22px;border-radius:50%;background:rgb(254,237,233)}
+.out{border:3px dashed #d92d20;border-radius:6px}
+</style></head><body><div class="grid">
+<script>
+const hideSel=`<div class="unsel" style="left:255px;top:398px"></div><div class="unsel" style="left:296px;top:398px"></div><div class="dot" style="left:271px;top:399px"></div><div class="dot" style="left:311px;top:399px"></div>`;
+const hideBar=`<div class="pane" style="left:330px;top:494px;width:260px;height:44px"></div>`;
+const V=[
+['① 開いたとき','赤いレーンなので、何も選ばれていない。バーも出ない。地図・レーン・線はぜんぶ赤（直し済み）',
+ hideSel+hideBar],
+['② 取り消す飲料を押す','押したものだけにチェックが付き、バーが出る。ここまでは普通のレーンと同じ（普通のレーンは①の時点でこの状態）',
+ ''],
+['③ 取り消した直後','見出しが「選んだ2本を抜いてください」に変わり、抜く2本を赤の点線で示す。赤いまま。「並べ直して」の画面には飛ばさない',
+ hideSel+hideBar+`<div class="pane" style="left:220px;top:74px;width:420px;height:60px"></div><div style="left:222px;top:76px;font-size:24px;font-weight:800;line-height:1.3">選んだ2本を抜いてください</div><div class="out" style="left:256px;top:399px;width:40px;height:78px"></div><div class="out" style="left:297px;top:399px;width:40px;height:78px"></div>`],
+['④ 抜き終わったら','抜くと奥の水が手前に滑ってきて、記録（水2本）と棚が合う。合えばエラーは消え、左の行に ✓ が付く。※本番で自動で消えるかは未確認',
+ `<div class="pane" style="left:150px;top:60px;width:650px;height:496px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:22px;font-weight:700;color:#555"><div style="font-size:64px;color:#16a34a">✓</div>エラーが消えて、スキャン待ちの画面に戻る</div><div style="left:0;top:188px;width:130px;height:47px;background:url(err-undo.jpg) 0 -234px/800px 556px"></div>`],
+];
+document.querySelector('.grid').innerHTML=V.map(([h,p,o])=>`<div class="cell"><h3>${h}</h3><p>${p}</p><div class="wrap"><div class="f">${o}</div></div></div>`).join('');
+</script></div></body></html>

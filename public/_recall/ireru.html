@@ -1,0 +1,1225 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>いれる/とりだすプロトタイプ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+
+/* Layout: 左に在庫棚のディスプレイ（16:9・容器幅で拡縮）、右にテスト用の実棚と手元。狭い幅では縦に積む */
+:root{
+  --ds:#F6DDBF; --ds-ink:#8A4B12; --ss:#D5DEE7; --ss-ink:#3C4A5A; --floor:#FAFAFA; --wall:#D9DBDE; --staff:#6B4FA0;
+  --bg:#ECEDEF; --page:#FFFFFF; --ink:#1F2124; --ink-2:#55595F; --ink-3:#8A8F96; --line:#C9CDD2; --fill:#E4E6E9; --fill-2:#F2F3F5;
+  --acc:#2E6A87; --acc-soft:#E1EDF3; --on-acc:#FFFFFF;
+  --ask:#8A6D1F; --ask-soft:#F3ECD6; --err:#FF5447; --err-soft:#FFE6E3; --err-ink:#B3261E; --frame:#1F2124; --scrim:rgba(20,22,26,.45);
+  --f-ui:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif; --f-num:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#15171A; --page:#1E2125; --ink:#E7E9EC; --ink-2:#B2B8C0; --ink-3:#858C95; --line:#3A3F46; --fill:#2A2E34; --fill-2:#24282D;
+    --acc:#7FB6D1; --acc-soft:#1D2E36; --on-acc:#0E1A20;
+    --ask:#D9BC6A; --ask-soft:#34301F; --err:#FF5447; --err-soft:#3A1F1C; --err-ink:#FF8A80; --frame:#050607; --scrim:rgba(0,0,0,.55);
+    --ds:#4A3622; --ds-ink:#F2C995; --ss:#2B3642; --ss-ink:#C7D3DF; --floor:#1A1C1F; --wall:#34383E; --staff:#B9A3E3;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ds:#4A3622; --ds-ink:#F2C995; --ss:#2B3642; --ss-ink:#C7D3DF; --floor:#1A1C1F; --wall:#34383E; --staff:#B9A3E3;
+  --bg:#15171A; --page:#1E2125; --ink:#E7E9EC; --ink-2:#B2B8C0; --ink-3:#858C95; --line:#3A3F46; --fill:#2A2E34; --fill-2:#24282D;
+  --acc:#7FB6D1; --acc-soft:#1D2E36; --on-acc:#0E1A20;
+  --ask:#D9BC6A; --ask-soft:#34301F; --err:#FF5447; --err-soft:#3A1F1C; --err-ink:#FF8A80; --frame:#050607; --scrim:rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 var(--f-ui);padding-inline:16px;padding-block:24px 64px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.45}
+.wrap{max-width:1480px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:8px}
+h1{font-size:24px;margin:0;line-height:1.3;text-wrap:balance}
+header p{margin:0;max-width:80ch;color:var(--ink-2)}
+.meta{font:500 11.5px/1.4 var(--f-num);letter-spacing:.06em;color:var(--ink-3)}
+.try{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:10px 14px;max-width:980px}
+.try summary{cursor:pointer;font-weight:700}
+.try ol{margin:8px 0 2px;padding-left:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:4px 24px;color:var(--ink-2)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+@media (min-width:1100px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage .sim{grid-column:1 / -1}}
+.mapc{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.mapc svg{width:100%;height:auto;display:block}
+.mapst{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2)}
+.mapst b{color:var(--ink-3);font-size:11px;margin-right:6px;font-weight:700}
+.pfig{position:absolute;bottom:0;aspect-ratio:60/150;transform:translateX(-50%);pointer-events:none;opacity:.3;z-index:2}
+.pfig svg{width:100%;height:100%;overflow:visible}
+.left{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cap{margin:0;font-size:12.5px;color:var(--ink-3)}
+
+/* ---------- 棚のディスプレイ（中身はすべて em。1em = 容器幅の1.45%） ---------- */
+.dwrap{container-type:inline-size;width:100%}
+.disp{font-size:1.45cqw;width:100%;aspect-ratio:16/9;background:var(--page);border:.9em solid var(--frame);border-radius:1.3em;overflow:hidden;display:flex;flex-direction:column;position:relative;line-height:1.45}
+.dbar{height:3.3em;flex:none;display:flex;align-items:center;gap:.8em;padding:0 1.5em;border-bottom:1px solid var(--line);font-size:1em}
+.dbar .t{font-weight:700;font-size:1.15em}
+.dbar.err{background:var(--err);color:#FFFFFF;border-color:var(--err)}
+.dbar.ask{background:var(--ask-soft)}
+.pill{display:inline-flex;align-items:center;gap:.4em;background:var(--fill);border-radius:999px;padding:.2em .8em;font-size:.85em;color:var(--ink-2);white-space:nowrap}
+.pill.acc{background:var(--acc-soft);color:var(--acc)}
+.pill.ask{background:var(--ask-soft);color:var(--ask)}
+.pill.btn{border:1px solid var(--line);background:var(--page)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.dmain{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 21em;min-height:0;position:relative}
+.dmain.one{grid-template-columns:minmax(0,1fr)}
+.now{position:relative;padding:1.5em 2em;display:flex;flex-direction:column;gap:.9em;justify-content:center;min-width:0;min-height:0}
+.now.top{justify-content:flex-start}
+.k{font-weight:700;color:var(--ink-2);font-size:1.05em}
+.k.ask{color:var(--ask)} .k.err{color:var(--err-ink)}
+.big{font-size:3em;font-weight:700;line-height:1.2;text-wrap:balance}
+.mid{font-size:1.8em;font-weight:700;line-height:1.3;text-wrap:balance}
+.sub{font-size:1.05em;color:var(--ink-2)}
+.prod{display:flex;align-items:center;gap:1.2em}
+.prog{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;font-size:1.4em;font-weight:700}
+.prog i{width:1.35em;height:1.35em;border-radius:50%;border:.15em solid var(--line);display:inline-block}
+.prog i.on{background:var(--acc);border-color:var(--acc)}
+.prog .n{margin-right:.4em}
+.voice{display:inline-flex;align-items:center;gap:.5em;font-size:.95em;color:var(--ink-2);background:var(--fill-2);border:1px solid var(--line);border-radius:999px;padding:.25em .9em;align-self:flex-start;max-width:100%}
+.voice b{color:var(--acc);font-weight:700}
+.link{font-size:1em;color:var(--ink-2);text-decoration:underline;align-self:flex-start}
+.dside{border-left:1px solid var(--line);padding:1.2em;display:flex;flex-direction:column;gap:.8em;background:var(--fill-2);min-height:0}
+.lbl{font:600 .78em var(--f-num);letter-spacing:.06em;color:var(--ink-3)}
+/* 棚の縮図：6段×10レーン＋画面の位置 */
+.loc .g{display:grid;grid-template-columns:1.6em 1.4em repeat(10,minmax(0,1fr)) 1.4em;grid-template-rows:auto repeat(6,1.25em) auto;gap:.18em}
+.loc .g em{font-style:normal;font-size:.68em;color:var(--ink-3);display:flex;align-items:center}
+.loc .g span{border-radius:.18em;border:.08em solid var(--line);background:var(--page)}
+.loc .g span.on{background:var(--acc);border-color:var(--acc)}
+.loc .g span.q{background:var(--ask);border-color:var(--ask)}
+.loc .g span.err{background:var(--err);border-color:var(--err)}
+.loc .g span.hold{background:repeating-linear-gradient(45deg,var(--ask-soft) 0 .3em,var(--page) .3em .6em);border-color:var(--ask)}
+.loc .g .cn{font-style:normal;font-size:.62em;color:var(--ink-3);text-align:center}
+.loc .g .me{font-style:normal;font-size:.62em;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap}
+.loc .g .me s{display:inline-block;width:1.4em;height:1em;border-radius:.2em;background:var(--ink)}
+.dir{font-size:.9em;color:var(--ink-2)}
+.dir b{color:var(--ink)}
+.last{font-size:.85em;color:var(--ink-2);border-top:1px solid var(--line);padding-top:.6em;margin-top:auto}
+.bt{width:1.6em;height:3.6em;border-radius:.5em .5em .3em .3em;background:var(--c);flex:none;position:relative;margin-top:.5em;box-shadow:inset -.25em 0 0 rgba(0,0,0,.14)}
+.bt::before{content:"";position:absolute;left:50%;transform:translateX(-50%);top:-.45em;width:.6em;height:.5em;border-radius:.15em;background:var(--c)}
+.bt.xl{width:2.8em;height:6.4em;border-radius:.8em .8em .45em .45em}
+.bt.xl::before{width:1.1em;height:.8em;top:-.7em}
+.bt.sm{width:1em;height:2.3em}
+.bt.sm::before{width:.4em;height:.35em;top:-.3em}
+.bt.z1{height:2.4em}.bt.xl.z1{height:3.6em}
+.bt.z3{width:2.2em}.bt.xl.z3{width:3.8em;height:7.2em}
+.todo{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;min-height:0}
+.todo .col{display:flex;flex-direction:column;gap:.55em;min-width:0}
+.ti{display:flex;align-items:center;gap:.8em;border:.1em solid var(--line);border-radius:.7em;padding:.55em .9em;font-size:1.12em;text-align:left;width:100%;background:var(--page)}
+.ti:hover{border-color:var(--acc)}
+.ti .q{margin-left:auto;font:700 1.1em var(--f-num);white-space:nowrap}
+.ti small{display:block;font-size:.78em;color:var(--ink-2)}
+.ti.done{opacity:.42}
+.ti .bt{margin-top:.3em}
+.chips{display:flex;flex-wrap:wrap;gap:.5em}
+.hint{display:flex;align-items:center;gap:1em;border:.12em dashed var(--line);border-radius:.7em;padding:.6em 1em;font-size:1.02em;color:var(--ink-2)}
+.hint .pic{width:6.5em;height:3em;border-radius:.4em;background:repeating-linear-gradient(90deg,var(--line) 0 .9em,var(--page) .9em 1.25em);flex:none}
+.dopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:1em}
+.dopt{border:.18em solid var(--line);border-radius:1em;padding:.9em 1.1em;display:flex;align-items:center;gap:1.1em;font-size:1.45em;font-weight:700;text-align:left;background:var(--page)}
+.dopt:hover{border-color:var(--ask)}
+.dopt small{display:block;font-size:.62em;font-weight:400;color:var(--ink-2)}
+.dopt .row{display:flex;gap:.18em;align-items:flex-end}
+.dopt.comp{font-size:1.2em;flex-direction:column;align-items:flex-start;gap:.5em}
+.errbox{border:.2em solid var(--err);background:var(--err-soft);border-radius:1em;padding:1em 1.3em;display:flex;align-items:center;gap:1.3em}
+.flash{position:absolute;left:1.6em;right:1.6em;bottom:1.2em;z-index:4;display:flex;align-items:center;gap:.8em;padding:.7em 1.2em;border-radius:.8em;font-size:1.35em;font-weight:700;background:var(--acc);color:var(--on-acc);animation:pop .25s ease-out}
+.flash.info{background:var(--ink);color:var(--page)}
+.flash.ask{background:var(--ask);color:var(--page)}
+.flash .ck{width:1.3em;height:1.3em;border-radius:50%;background:var(--on-acc);color:var(--acc);display:inline-flex;align-items:center;justify-content:center;font-size:.85em;flex:none}
+.flash.info .ck{background:var(--page);color:var(--ink)} .flash.ask .ck{background:var(--page);color:var(--ask)}
+@keyframes pop{from{transform:translateY(.6em);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}}
+.ov{position:absolute;inset:3.3em 0 0 0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:var(--page);border-radius:1.3em 1.3em 0 0;width:92%;padding:1.2em 1.5em 1.4em;display:flex;flex-direction:column;gap:.8em}
+.sheet .sg{display:grid;grid-template-columns:2em repeat(10,minmax(0,1fr));gap:.3em;align-items:stretch}
+.sheet .sg em{font-style:normal;font-size:.8em;color:var(--ink-3);display:flex;align-items:center}
+.sheet .cell{border:.1em solid var(--line);border-radius:.4em;padding:.25em .35em;font-size:.66em;min-height:2.8em;overflow:hidden;display:flex;flex-direction:column;gap:.1em}
+.sheet .cell b{font-size:.85em;color:var(--ink-3);font-family:var(--f-num)}
+.sheet .cell.hold{border:.12em dashed var(--ask);background:var(--ask-soft)}
+.sheet .cell.err{border:.15em solid var(--err);background:var(--err-soft)}
+.sum{padding:1.4em 2em;display:flex;flex-direction:column;gap:1em;flex:1;min-height:0;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.8em}
+.stat{border:.08em solid var(--line);border-radius:.8em;padding:.7em 1em}
+.stat b{display:block;font-size:2em;font-family:var(--f-num);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.9em;color:var(--ink-2)}
+.robot{display:flex;align-items:center;gap:.8em;border-radius:.8em;background:var(--acc-soft);padding:.8em 1em}
+.dot{width:.75em;height:.75em;border-radius:50%;background:var(--acc);flex:none}
+.rest{border:.12em dashed var(--ask);background:var(--ask-soft);border-radius:.8em;padding:.7em 1em;display:flex;flex-direction:column;gap:.4em}
+.rest.err{border:.15em solid var(--err);background:var(--err-soft)}
+.primary{align-self:flex-start;background:var(--acc);color:var(--on-acc);border-radius:.7em;padding:.55em 1.4em;font-weight:700;font-size:1.1em}
+.home{display:grid;grid-template-columns:19em minmax(0,1fr);flex:1;min-height:0}
+.home .l{background:var(--fill-2);border-right:1px solid var(--line);padding:1.2em;display:flex;flex-direction:column;gap:.8em}
+.home .r{padding:1.2em;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:.8em}
+.card{border:.1em solid var(--line);border-radius:.9em;padding:1em;display:flex;flex-direction:column;gap:.3em;text-align:left;background:var(--page)}
+.card b{font-size:1.4em}
+.card.go{grid-column:1/-1;min-height:9em;justify-content:flex-end;border:.15em solid var(--acc);background:var(--acc-soft)}
+.card.go b{font-size:2em;color:var(--acc)}
+.card.go:hover{background:var(--page)}
+.card.ask{grid-column:1/-1;flex-direction:row;align-items:center;gap:.9em;border:.12em dashed var(--ask);background:var(--ask-soft)}
+.card.off{opacity:.5;cursor:default}
+.small{font-size:.85em;color:var(--ink-2)}
+
+/* ---------- テスト用の実棚 ---------- */
+.sim{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.simh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.simh b{font-size:15px}
+.tag{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--fill);color:var(--ink-2)}
+.tag.on{background:var(--acc-soft);color:var(--acc)}
+.tag.bad{background:var(--ask-soft);color:var(--ask)}
+.simnote{margin:0;font-size:12.5px;color:var(--ink-2)}
+.pshelf{display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.prow{display:grid;grid-template-columns:22px repeat(10,minmax(0,1fr));gap:3px}
+.prow>em{font-style:normal;font-size:11px;color:var(--ink-3);writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center}
+.pl{border:1.5px solid var(--line);border-radius:7px;padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0;background:var(--fill-2)}
+.pl.err{border-color:var(--err);background:var(--err-soft)}
+.pl.mis{border:1.5px dashed var(--ask);background:var(--ask-soft)}
+.plh{display:flex;justify-content:space-between;gap:2px;font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden}
+.plh b{font-family:var(--f-num);color:var(--ink-2)}
+.pb{display:flex;flex-wrap:wrap;gap:2px;align-items:flex-end;min-height:32px;align-content:flex-end}
+.bb{width:6px;height:22px;border-radius:3px 3px 2px 2px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
+.bb.z1{height:13px}.bb.z3{width:13px;height:30px}
+button.bb:hover{outline:2px solid var(--ink);outline-offset:1px}
+.bb.front{box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 3px 0 -1px var(--ink)}
+.add{font-size:11px;border:1px solid var(--line);border-radius:5px;background:var(--page);padding:1px 0;color:var(--ink-2)}
+.add:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.rec{font-size:10px;color:var(--ask);line-height:1.3;word-break:break-all}
+.lock{position:absolute;inset:-4px;background:var(--scrim);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:#FFFFFF;font-weight:700;font-size:13px}
+.grp{display:flex;flex-direction:column;gap:6px}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.case{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:4px 8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.case .bs{grid-column:1/-1;display:flex;gap:4px}
+.case .bs .sb{flex:1}
+@media (max-width:520px){.cases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.case .nm{font-size:12.5px;min-width:0;line-height:1.35}
+.case .nm small{display:block;color:var(--ink-3);font-size:10.5px}
+.sb{font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap;background:var(--page)}
+.sb.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.hand{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 6px;font-size:12px;background:var(--page)}
+.chip.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);}
+.empty{font-size:12px;color:var(--ink-3);align-self:center}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cb{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;background:var(--page)}
+.cb.p{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.cb.on{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.scen{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--fill-2)}
+.scen .bs{display:flex;flex-wrap:wrap;gap:6px}
+.scen .sb.on{background:var(--ink);border-color:var(--ink);color:var(--page)}
+.scen .ds{font-size:12.5px;color:var(--ink-2);line-height:1.55}
+.scen .ds b{color:var(--ink)}
+.pill.done{background:var(--acc);color:var(--on-acc);font-weight:700;padding:.25em 1.1em}
+.simmsg{font-size:12.5px;color:var(--ask);min-height:1.2em}
+.logs{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.logs h2{font-size:15px;margin:0}
+.logs ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}
+.logs li{display:grid;grid-template-columns:48px 96px 70px minmax(0,1fr);gap:8px;font-size:12.5px;padding:4px 6px;border-radius:6px;align-items:baseline}
+.logs li:nth-child(odd){background:var(--fill-2)}
+.logs .tm,.logs .dw{font-family:var(--f-num);color:var(--ink-3);font-size:11.5px}
+.logs .bs-g,.logs .bs-r{display:inline-block;font-size:10.5px;border-radius:4px;padding:0 5px;margin-right:6px;background:var(--ask-soft);color:var(--ask)}
+.logs .bs-r{background:var(--fill);color:var(--ink-2)}
+.logs .k-ok{color:var(--acc)} .logs .k-ask{color:var(--ask)} .logs .k-err{color:var(--err-ink)}
+@media (max-width:640px){.logs li{grid-template-columns:44px minmax(0,1fr)}.logs .ln,.logs .dw{display:none}}
+
+
+
+/* ---------- いれる/だす 用の追加 ---------- */
+.fixes{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:10px 14px;max-width:1100px}
+.fixes summary{cursor:pointer;font-weight:700}
+.fixes table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+.fixes th,.fixes td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.fixes th{font-size:11.5px;color:var(--ink-3);background:var(--fill-2)}
+.fixes .no{color:var(--err-ink)}
+.fixwrap{overflow-x:auto}
+.steps2{display:flex;flex-direction:column;gap:.5em;font-size:1.25em}
+.steps2 div{display:flex;align-items:center;gap:.6em;color:var(--ink-3)}
+.steps2 div.ok{color:var(--ink)}
+.steps2 div i{width:1.1em;height:1.1em;border-radius:50%;border:.15em solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.7em;flex:none}
+.steps2 div.ok i{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.steps2 div.now i{border-color:var(--acc)}
+.eband{display:flex;align-items:center;gap:.8em;background:var(--err);color:#FFFFFF;border-radius:.7em;padding:.5em .9em;font-size:1em;font-weight:700;text-align:left;width:100%}
+.eband small{font-weight:400;opacity:.9;margin-left:auto;white-space:nowrap}
+.info{display:flex;gap:.8em;align-items:flex-start;background:var(--acc-soft);border-radius:.7em;padding:.6em .9em;font-size:1em;color:var(--ink)}
+.info b{color:var(--acc)}
+.elist{display:flex;flex-direction:column;gap:.5em}
+.eitem{display:flex;align-items:center;gap:1em;border:.12em solid var(--err);background:var(--err-soft);border-radius:.8em;padding:.6em .9em;text-align:left;width:100%;font-size:1.05em}
+.eitem b{font-size:1.1em}
+.eitem small{display:block;color:var(--ink-2);font-size:.85em}
+.btn2{border:.1em solid var(--line);border-radius:.6em;padding:.45em 1.1em;font-size:1em;background:var(--page);font-weight:700}
+.btn2.err{border-color:var(--err);color:var(--err-ink)}
+.btn2.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.pill.done{background:var(--acc);color:var(--on-acc);font-weight:700;padding:.25em 1.1em}
+.loc .g span.focus{outline:.18em solid #4B5563;outline-offset:.05em}
+.dlg{position:absolute;inset:3.3em 0 0 0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:6}
+.dlg .box{background:var(--page);border-radius:1em;padding:1.4em 1.6em;width:60%;display:flex;flex-direction:column;gap:.9em}
+.dlg .box b{font-size:1.4em}
+.dlg .row{display:flex;gap:.8em;justify-content:flex-end}
+.card.state{grid-column:1/-1;flex-direction:row;align-items:center;gap:.9em;border:.12em dashed var(--ask);background:var(--ask-soft)}
+.card.state.err{border:.15em solid var(--err);background:var(--err-soft)}
+.card.dis{opacity:.5;cursor:not-allowed}
+.card .why{font-size:.8em;color:var(--ink-2)}
+.homecards{display:grid;grid-template-columns:1fr 1fr;gap:.8em;grid-column:1/-1}
+.homecards .card.go{grid-column:auto}
+.scen .grp2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.scen .grp2 em{font-style:normal;font-size:11.5px;color:var(--ink-3);width:44px}
+.ti.ro{cursor:default}
+.ti.ro:hover{border-color:var(--line)}
+.now.b2{justify-content:flex-start;gap:.6em}
+.b2grid{display:grid;grid-template-columns:15em minmax(0,1fr);gap:1.2em;align-items:start;flex:1;min-height:0}
+.b2head{display:flex;flex-direction:column;gap:.7em;min-width:0}
+.b2head .prod{gap:.8em}
+.b2viz{min-width:0}
+.b2viz svg{width:100%;height:auto;display:block;max-height:26em}
+.nb{display:flex;align-items:center;gap:.4em;font-size:1em;color:var(--ink-2);flex-wrap:wrap}
+.nb b{background:var(--acc);color:var(--on-acc);border-radius:.4em;padding:.1em .6em}
+.viz .bob{animation:bob 1.2s ease-in-out infinite}
+.viz .rip{animation:rip 1.2s ease-in-out infinite;transform-origin:0 4px;transform-box:fill-box}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes rip{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:.08;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.viz .bob,.viz .rip{animation:none}}
+.logs .bs-x{display:inline-block;font-size:10.5px;border-radius:4px;padding:0 5px;margin-right:6px;background:var(--err);color:#FFFFFF}
+.pfig{aspect-ratio:auto;opacity:.24}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em .5em}
+.ri{display:flex;align-items:center;gap:.5em;border:.08em solid var(--line);border-radius:.5em;padding:.2em .6em;background:var(--page);min-width:0}
+.ri .bt{margin-top:.25em;flex:none}
+.ri .nm{font-size:.92em;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.ri .nm small{display:block;font-weight:400;font-size:.82em;color:var(--ink-2)}
+.ri .q{margin-left:auto;font:700 1.1em var(--f-num)}
+.ri.done{opacity:.4}
+.pl.unused{background:repeating-linear-gradient(45deg,var(--fill) 0 6px,var(--page) 6px 12px);opacity:.6}
+
+/* ---------- 在庫棚 → ロボット → 売場 の流れのタイル ---------- */
+.fgrid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:.4em}
+.ft{display:flex;flex-direction:column;gap:.25em;border:.08em solid var(--line);border-radius:.55em;padding:.3em .5em .35em;background:var(--page);min-width:0;text-align:left;width:100%}
+.ft.mr{border:.14em solid var(--ask);background:var(--ask-soft)}
+.ft.done{opacity:.4}
+.ft .fh{display:flex;align-items:center;gap:.35em;min-width:0}
+.ft .fh .bt{margin-top:.15em;flex:none}
+.ft .fh b{font-size:.9em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft .tg{margin-left:auto;font-size:.72em;font-weight:700;white-space:nowrap;border-radius:.4em;padding:.05em .4em;background:var(--acc-soft);color:var(--acc)}
+.ft .tg.mr{background:var(--ask);color:var(--page)}
+.ft .ff{display:grid;grid-template-columns:minmax(0,1fr) 1.1em minmax(0,1fr);align-items:center;gap:.25em}
+.ft .fb{display:flex;flex-direction:column;gap:.1em;min-width:0}
+.ft .fb span{font-size:.66em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft .fb em{font-style:normal;color:var(--err-ink);margin-left:.3em}
+.ft .fbar{height:.55em;border-radius:.3em;background:var(--fill);display:flex;overflow:hidden}
+.ft .fbar i{display:block;height:100%;background:var(--acc)}
+.ft .fbar i.add{background:repeating-linear-gradient(90deg,var(--acc) 0 .25em,transparent .25em .45em);opacity:.7}
+.ft .fbar.ds i{background:var(--ink-3)}
+.ft .fbar.ds.low i{background:var(--err)}
+.ft .farr{font-size:.8em;font-weight:700;color:var(--ink-3);text-align:center}
+.ft .farr.x{color:var(--err-ink)}
+.ft .fe{font-size:.66em;color:var(--ask);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbl .lg{font-weight:400;letter-spacing:0;margin-left:.6em;display:inline-flex;align-items:center;gap:.35em}
+.lbl .lg i{display:inline-block;width:1.4em;height:.55em;border-radius:.2em;margin-left:.5em}
+.lbl .lg .l1{background:var(--acc)} .lbl .lg .l2{background:repeating-linear-gradient(90deg,var(--acc) 0 .25em,transparent .25em .45em);opacity:.7} .lbl .lg .l3{background:var(--ink-3)}
+.ft .fbar i.blk{background:var(--err);opacity:.75}
+.lbl .lg .l4{background:var(--err);opacity:.75}
+.ft{padding:.25em .45em .3em;gap:.2em}
+
+/* ストックとフローの図 */
+.flegend{border:.08em solid var(--line);border-radius:.6em;background:var(--fill-2);padding:.2em .4em}
+.flegend svg{width:100%;height:auto;display:block;max-height:5.6em}
+.ft svg.flow{width:100%;height:auto;display:block}
+.ft{gap:.1em}
+.ft .fe{font-size:.62em;line-height:1.2}
+
+/* ---------- 作業前の画面：パイプラインとグループ ---------- */
+.pipe{display:flex;align-items:stretch;gap:.35em;flex-wrap:wrap;border:.08em solid var(--line);border-radius:.6em;background:var(--fill-2);padding:.45em .6em;position:relative}
+.pst{display:flex;flex-direction:column;gap:.05em;min-width:0;flex:1;background:var(--page);border:.08em solid var(--line);border-radius:.5em;padding:.3em .55em}
+.pst .pk{font-size:.7em;font-weight:700;color:var(--ink-3)}
+.pst b{font-size:1.25em;font-family:var(--f-num);line-height:1.1}
+.pst .ps{font-size:.72em;color:var(--ink-2)}
+.pst .ps2{font-size:.66em;color:var(--ink-3)}
+.pst .ps2.bad{color:var(--err-ink);font-weight:700}
+.pst.in{border-color:var(--acc)} .pst.in b{color:var(--acc)}
+.pst.low{border-color:var(--err)} .pst.low b{color:var(--err-ink)}
+.pst.out{flex:.55;background:transparent;border-style:dashed}
+.pst.ss{flex:1.4}
+.pbar{display:flex;height:.5em;border-radius:.25em;overflow:hidden;background:var(--fill);margin-top:.15em}
+.pbar i{background:var(--acc)} .pbar i.b{background:var(--err)}
+.par{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:var(--ink-3);font-size:1em;min-width:1.6em}
+.par small{font-size:.58em;font-weight:400}
+.par.jam{color:var(--err-ink)}
+.par .rb{color:var(--ink-3)}
+.pby{flex-basis:100%;font-size:.72em;color:var(--ask);font-weight:700;border-top:.12em dashed var(--ask);padding-top:.25em;margin-top:.1em}
+.wgs{display:grid;grid-template-columns:minmax(0,1fr);gap:.6em;min-height:0}
+.wgs.two{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.wg{display:flex;flex-direction:column;gap:.4em;min-width:0}
+.wg .wh{display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap}
+.wg .wh b{font-size:1.1em}
+.wg.mr .wh b{color:var(--ask)}
+.wg .wh span{font-size:.75em;color:var(--ink-2)}
+.wmore{margin-left:auto;font-size:.75em;border:.08em solid var(--line);border-radius:999px;padding:.15em .8em;background:var(--page)}
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5em,1fr));gap:.35em}
+.wg.mr .wl{grid-template-columns:minmax(0,1fr)}
+.wc{display:flex;align-items:center;gap:.5em;border:.08em solid var(--line);border-radius:.55em;padding:.3em .6em;background:var(--page);min-width:0;text-align:left;width:100%}
+.wc.mr{border:.14em solid var(--ask);background:var(--ask-soft)}
+.wc.done{opacity:.4}
+.wc .bt{margin-top:.2em;flex:none}
+.wc .wn{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.wc .wn b{font-size:.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc .wn small{font-size:.7em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc.mr .wn small{white-space:normal}
+.wc .wq{margin-left:auto;font:700 1.1em var(--f-num);white-space:nowrap}
+.wc.mr .wq{color:var(--ask)}
+.wdone{font-size:.7em;color:var(--ink-3)}
+
+/* 複数エラー */
+.loc .g button{border-radius:.18em;border:.08em solid var(--err);background:var(--err);color:#FFFFFF;font-size:.7em;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center;line-height:1}
+.loc .g .focus{outline:.2em solid var(--ink);outline-offset:.1em}
+.enav{display:flex;flex-direction:column;gap:.55em}
+.enh{display:flex;align-items:baseline;gap:.8em;flex-wrap:wrap}
+.ecount{display:inline-flex;align-items:baseline;gap:.15em;background:var(--err);color:#FFFFFF;border-radius:.6em;padding:.15em .7em;font-weight:700;font-size:1.1em}
+.ecount b{font-size:1.5em;line-height:1}
+.epos{color:var(--err-ink);font-weight:700}
+.etabs{display:flex;gap:.45em;flex-wrap:wrap}
+.etab{display:flex;align-items:center;gap:.55em;border:.12em solid var(--err);background:var(--page);color:var(--ink);border-radius:.7em;padding:.35em .75em .35em .45em;text-align:left;font-size:.95em;min-width:0}
+.etab i{font-style:normal;width:1.5em;height:1.5em;border-radius:50%;background:var(--err-soft);color:var(--err-ink);display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.etab small{display:block;color:var(--ink-2);font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:11em}
+.etab.on{background:var(--err);color:#FFFFFF}
+.etab.on i{background:#FFFFFF;color:var(--err)}
+.etab.on small{color:#FFFFFF;opacity:.9}
+.estack{position:relative;isolation:isolate}
+.estack.more{margin-bottom:.5em}.estack.more2{margin-bottom:1em}
+.estack.more::before,.estack.more2::before,.estack.more2::after{content:"";position:absolute;left:1em;right:1em;bottom:-.5em;height:2em;border:.2em solid var(--err);border-radius:1em;background:linear-gradient(var(--err-soft),var(--err-soft)),var(--page);z-index:-1}
+.estack.more2::after{left:2em;right:2em;bottom:-1em;z-index:-2;opacity:.55}
+.estack .errbox{position:relative;background:linear-gradient(var(--err-soft),var(--err-soft)),var(--page)}
+.pill.errp{background:var(--err);color:#FFFFFF;font-weight:700}
+.dbar.err .pill.errp{background:#FFFFFF;color:var(--err)}
+.eitem i{font-style:normal;width:1.6em;height:1.6em;border-radius:50%;background:var(--err);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.eband .ecn{background:#FFFFFF;color:var(--err);border-radius:.4em;padding:0 .45em;font-size:1.15em}
+
+/* テスト用の実棚：レーンは奥行き方向の縦の列（各段を真上から見た図） */
+.simbody{display:flex;gap:18px;align-items:flex-start}
+.simbody>.simside{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.simside .cases{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+@media (max-width:1100px){.simbody{flex-direction:column}.simbody>.simside{width:100%}}
+.pshelfw{display:flex;flex-direction:column;gap:4px;flex:none}
+.pdir{font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:6px;padding-left:25px}
+.pdir span{display:none}
+.prow{grid-template-columns:22px repeat(10,64px)}
+.pl{padding:3px;gap:2px}
+.plh{flex-direction:column;gap:0;font-size:10px;line-height:1.25}
+.plh span{overflow:hidden;text-overflow:ellipsis}
+.pb{display:flex;flex-direction:column-reverse;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:0;height:118px;min-height:0;align-content:stretch;
+  border-bottom:3px solid var(--ink-3);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:2px;background:var(--page);padding:1px 0}
+.pb.z1{--d:10px}.pb.z2{--d:12px}.pb.z3{--d:24px}
+.pb .sl{height:calc(114px / var(--n));flex:none;display:flex;align-items:center;justify-content:center}
+.pb .sl.e::after{content:"";width:var(--d);height:var(--d);border-radius:50%;border:1px dashed var(--line);box-sizing:border-box}
+.pb .bb{border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.pb .bb.z1{width:10px;height:10px}.pb .bb.z2{width:12px;height:12px}.pb .bb.z3{width:24px;height:24px}
+.pb .bb.front{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 0 0 2px var(--page),0 0 0 3.5px var(--ink)}
+.pl .add{font-size:10.5px}
+
+.chipw{display:inline-flex;align-items:center;gap:4px}
+
+</style>
+
+<div class="wrap">
+<header>
+  <span class="meta">STORE APP WEB · いれる（補充）ととりだす（今の手品出しを含む） · 動くプロトタイプ v1 · 2026-09-30</span>
+  <h1>いれる/とりだすプロトタイプ</h1>
+  <p>いれる（補充）ととりだす（今の手品出しを含む）を別々のまま、今のコードから見えた課題を直した形。棚のディスプレイ（左）を、テスト用の実棚（下）の操作で動かす。右の見取り図では、操作に合わせてスタッフが動く。重さから分かるのは本数とサイズ（缶・500ml・2L）だけで、誤差は±50g。</p>
+  <details class="fixes">
+    <summary>このプロトタイプで直したこと・直せないこと</summary>
+    <div class="fixwrap"><table>
+      <thead><tr><th>今の課題（コードから）</th><th>このプロトタイプでの形</th></tr></thead>
+      <tbody>
+        <tr><td>補充中のレーンエラーは音声が鳴らず、画面表示だけ</td><td>エラーは起きた瞬間に、レーン名つきの音声と大きな画面で知らせる（Phase A）。直さずに次をスキャンしたら、上部の赤い帯に残す（Phase B）</td></tr>
+        <tr><td>スキャンした飲料が音声に出ない</td><td>「コーラ、4段目の2レーンへ。あと6本」と飲料名を毎回言う</td></tr>
+        <tr><td>補充はロボットをスタッフが先に止める必要がある</td><td>「いれる」を押すと、アプリがロボットを止めて棚を傾ける（とりだしと同じ）。進み具合を表示する</td></tr>
+        <tr><td>中断中に開くと自動で始まり、棚が勝手に動く／レーンエラーがあると何も起きない</td><td>自動では始めない。ホームに「中断中の補充があります」と出し、「再開する」を押して始める。エラーのあるレーンは開始時に一覧で見せ、止めずに始める</td></tr>
+        <tr><td>補充は画面を離れると確認なしで中断、とりだしは確認あり</td><td>どちらも「ホームへ」で確認を出す。中断中はホームに目立つ形で出し、ロボットが止まったままだと伝える</td></tr>
+        <tr><td>陳列棚に未登録の飲料は「登録されていません」で行き止まり</td><td>補充は止めず、「売場の登録は店舗側で」と帯で知らせるだけ</td></tr>
+        <tr><td>直らないレーン（固定的な余剰重量）でも、店員が直すしかない</td><td>重さが記録と合わないレーンは、その場で「直らないレーンとして報告し、使わない」を選べる。誰が報告したかがログに残る</td></tr>
+        <tr><td>とりだしは「完了」ボタンだけで、何をどこから取るか出ない</td><td>「先にとりだす」の一覧と、どこから・何を・何本を出す（指示の出どころは要確認）</td></tr>
+        <tr><td>とりだしで戻すとエラーになる（ルール「戻さない」頼み）</td><td>同じレーンに同じサイズの1本が戻ったら「戻した」とみなす（推定）。別のレーンに置いたときだけエラー</td></tr>
+        <tr><td>とりだしの「再開」がステータスで別の動きをする／準備中が分からない</td><td>「準備中」「作業に戻る」「再開する」を分けて表示する</td></tr>
+        <tr><td>「外に出てから完了を押す」と「直すのは中」が矛盾</td><td>完了は中で押す。先にエラーを確かめ、OKなら「出てください」。人がいなくなったら棚が戻り、ロボットが動く</td></tr>
+        <tr><td>完了できない理由が分かりにくい</td><td>完了を押すと、残っているエラーを一覧で出し、1件ずつ直し方を示す</td></tr>
+        <tr><td class="no">奥から取った（手前から抜くルール頼み）</td><td class="no">直せない。記録は手前の1本が出たことになり、黙ってずれる（シナリオで確認できる）</td></tr>
+        <tr><td class="no">スキャン後に同じサイズの別の飲料へ持ち替えた</td><td class="no">直せない。重さでは見分けられず、黙ってずれる（シナリオで確認できる）</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</header>
+
+<div class="stage">
+  <div class="left">
+    <div class="dwrap"><div class="disp" id="disp"></div></div>
+    <p class="cap">在庫棚1台（6段×10レーン、高さ180cm）。棚の縮図はウォークイン側から見た向き（1レーンが左）。画面は棚が動くため在庫棚には付けられず、ウォークインの壁（入口の下、左の壁）に掛ける想定（仮）。</p>
+  </div>
+  <section class="mapc"><div class="lbl" style="font-size:11px">ウォークイン（真上から）</div><svg id="map" viewBox="0 0 2000 745" role="img" aria-label="ウォークインの見取り図"></svg>
+    <div class="mapst" id="mapst"></div>
+    <p class="cap">下の実棚やケースを操作すると、スタッフがその場所まで歩いて作業する。ケースは台車に載せて、作業するレーンのそばまで押していく。人の大きさは、真上から見てロボットと同じくらいの幅（2人並ぶと在庫棚1台分）。画面が見えるのは、画面の方を向いているとき（視野は左右60°、仮）。</p></section>
+  <div class="sim" id="sim"></div>
+</div>
+
+<section class="logs">
+  <h2>システムの判定ログ</h2>
+  <ol id="log"></ol>
+</section>
+</div>
+
+<script>
+/* ---------- データ ---------- */
+const SKU={
+  cola:{n:'コーラ 500ml',s:'コーラ',w:520,z:2,c:'#D23B3B'},
+  gtea:{n:'緑茶 600ml',s:'緑茶',w:550,z:2,c:'#3F8F52'},
+  btea:{n:'紅茶 500ml',s:'紅茶',w:556,z:2,c:'#B8772B'},
+  sport:{n:'スポーツ 500ml',s:'スポーツ',w:590,z:2,c:'#3B8ED0'},
+  coffee:{n:'缶コーヒー 185g',s:'コーヒー',w:200,z:1,c:'#6E4B35'},
+  water:{n:'水 2L',s:'水',w:2080,z:3,c:'#8DBCE0'},
+  water5:{n:'水 500ml',s:'水500',w:530,z:2,c:'#5E8FB8'},
+  soda:{n:'炭酸水 500ml',s:'炭酸水',w:525,z:2,c:'#9AA5AF',noDS:true},
+  energy:{n:'エナジー缶 250ml',s:'エナジー',w:275,z:1,c:'#D9A92E'},
+  mugi:{n:'麦茶 2L',s:'麦茶',w:2090,z:3,c:'#B98C55'},
+  bcan:{n:'ブラック缶 185g',s:'ブラック缶',w:205,z:1,c:'#5A5F6E'},
+  cider:{n:'サイダー缶 350ml',s:'サイダー缶',w:365,z:1,c:'#7FC8A9'},
+  otea:{n:'ウーロン茶 525ml',s:'ウーロン茶',w:545,z:2,c:'#9B5A2E'},
+  jtea:{n:'ジャスミン茶 600ml',s:'ジャスミン茶',w:620,z:2,c:'#C9B458'},
+  lemon:{n:'レモンティー 500ml',s:'レモンティー',w:540,z:2,c:'#E3C84B'},
+  milkt:{n:'ミルクティー 500ml',s:'ミルクティー',w:545,z:2,c:'#C9A27A'},
+  orange:{n:'オレンジ 470ml',s:'オレンジ',w:500,z:2,c:'#F08A24'},
+  zcola:{n:'ゼロコーラ 500ml',s:'ゼロコーラ',w:515,z:2,c:'#7D8290'},
+  cafe:{n:'ボトルコーヒー 500ml',s:'ボトルコーヒー',w:525,z:2,c:'#8C6A4E'},
+  gtea2:{n:'緑茶 2L',s:'緑茶2L',w:2090,z:3,c:'#2F7A45'},
+};
+const CAP={1:10,2:8,3:4}, ZN={1:'S',2:'M',3:'L'}, ZNAME={1:'缶',2:'500mlクラス',3:'2Lクラス'}, ROWS=[6,5,4,3,2,1], COLS=[1,2,3,4,5,6,7,8,9,10];
+const rp=(s,n)=>Array(n).fill(s);
+const ROWZ={6:1,5:2,4:2,3:2,2:2,1:3};
+const LAYOUT={
+  6:[['coffee',6],['coffee',8],['bcan',5],['bcan',7],['cider',6],['cider',4],['energy',8],['energy',4],['energy',7],['coffee',9]],
+  5:[['cola',7],['cola',6],['otea',5],['otea',6],['water5',7],['jtea',5],['soda',6],['soda',4],['btea',6],['lemon',5]],
+  4:[['cola',5],['cola',2],['cola',7],['gtea',6],['sport',6],['milkt',5],['btea',6],['orange',5],['water5',6],['zcola',4]],
+  3:[['sport',6],['gtea',5],['gtea',['btea','gtea','gtea','gtea','gtea']],['cola',6],['btea',4],['cafe',5],['gtea',['gtea','btea','gtea','btea','gtea']],['water5',5],['soda',6],['cola',7]],
+  2:[['sport',5],['jtea',6],['btea',5],['gtea',0],['sport',6],['cola',4],['lemon',3],['gtea',5],['milkt',4],['orange',3]],
+  1:[['water',2],['water',4],['water',3],['gtea2',2],['mugi',3],['mugi',4],['mugi',2],['water',3],['gtea2',3],['water',4]],
+};
+const PLAN={};
+for(const r of ROWS)LAYOUT[r].forEach(([plan,c],i)=>{PLAN[`${r}-${i+1}`]=[ROWZ[r],plan,Array.isArray(c)?c:rp(plan,c)]});
+// 画面は在庫棚ではなく、ウォークインの壁に掛ける想定（仮）。棚の縮図に「この画面」は出さない
+const MOUNT={wall:true};
+const L=id=>{const [r,c]=id.split('-');return `${r}段目・${c}レーン`};
+const Lv=id=>{const [r,c]=id.split('-');return `${r}段目の${c}レーン`};
+const nm=s=>SKU[s].n, sn=s=>SKU[s].s;
+const NOISE=50, meas=w=>w+Math.round((Math.random()*2-1)*NOISE), sizeOf=m=>m<380?1:m<1300?2:3;
+let N=0; const nid=p=>p+(++N);
+
+// 今日の推奨本数（実際は20種類くらい）と手品出しの案内
+function makeRestock(){return [['cola','4-2',6],['gtea','2-4',8],['water','1-1',2],['otea','5-3',3],['jtea','5-6',3],['lemon','5-10',3],['milkt','4-6',3],['orange','4-8',3],['zcola','4-10',4],['cafe','3-6',3],
+  ['sport','3-1',2],['btea','3-5',4],['bcan','6-3',5],['cider','6-6',6],['energy','6-8',6],['coffee','6-1',4],['water5','3-8',3],['mugi','1-7',2],['gtea2','1-4',2],['soda','5-7',2]].map(([sku,lane,need],i)=>({id:'r'+(i+1),sku,lane,need,done:0}))}
+function makeMR(){return [{id:'m1',sku:'gtea',lane:'4-4',need:2,done:0,why:'古い在庫'},{id:'m2',sku:'btea',lane:'3-3',need:1,done:0,why:'ブロックの原因'}]}
+
+// 売場（DS）：ロボットがカメラで常時スキャンしている推定の本数（Left Count 相当）。値は仮データ
+const DSCAP={1:12,2:8,3:4};   // 1フェイスあたりの本数
+const DS={cola:[3,5],gtea:[2,3],water:[2,2],otea:[1,4],jtea:[1,3],lemon:[1,5],milkt:[1,2],orange:[1,6],zcola:[1,1],cafe:[1,5],
+  sport:[2,9],btea:[2,4],bcan:[2,10],cider:[1,3],energy:[2,8],coffee:[2,14],water5:[2,7],mugi:[1,1],gtea2:[1,2],soda:[1,3]};
+const dsInfo=sku=>{const [f,lv]=DS[sku]||[1,0];const cap=f*DSCAP[SKU[sku].z];return {faces:f,level:lv,cap,ratio:lv/cap}};
+
+/* ---------- 共通の画面部品（いれる/だす版と統合版で同じもの） ----------
+   ページ側で laneCls(id) を定義する（縮図のレーンの色）。 */
+function dirText(id){
+  const [r,c]=id.split('-').map(Number);
+  return `SS1・左から<b>${c}番目</b>・<b>${r}段目</b>`;
+}
+
+function bt(sku,cls=''){return `<span class="bt ${cls} z${SKU[sku].z}" style="--c:${SKU[sku].c}" aria-hidden="true"></span>`}
+function btZ(z,cls=''){return `<span class="bt ${cls} z${z}" style="--c:var(--ink-3)" aria-hidden="true"></span>`}
+function locator(hl,kind='on',nums=null){
+  // nums：{レーンid:{n,key}}。複数エラーのとき、赤いレーンに一覧と同じ番号を出し、押すとそのエラーに切り替える
+  let g='';
+  ROWS.forEach((r,ri)=>{
+    const gr=ri+2; g+=`<em style="grid-row:${gr};grid-column:1">${r}段</em>`;
+    for(const c of COLS){
+      const id=`${r}-${c}`;
+      const cls=id===hl?kind:laneCls(id), foc=id===hl&&kind==='err'?'focus':'', st=`grid-row:${gr};grid-column:${c+2}`;
+      const nb=nums&&nums[id];
+      g+=nb?`<button class="err ${foc}" style="${st}" data-a="focusErr" data-v="${nb.key}" title="${L(id)}">${nb.n}</button>`
+           :`<span class="${cls} ${foc}" style="${st}" title="${L(id)}"></span>`;
+    }
+  });
+  for(const c of COLS)if(c===1||c%5===0)g+=`<i class="cn" style="grid-row:${ROWS.length+2};grid-column:${c+2}">${c}</i>`;
+  return `<div class="loc"><div class="lbl">場所</div><div class="g">${g}</div>${hl?`<div class="dir">${dirText(hl)}</div>`:''}</div>`;
+}
+// 複数エラー：件数を大きく・何件目かを見せ、全件を番号つきのタブで並べる（押すと切り替え）。
+// items は起きた順（番号が途中で変わらない）。{id, key, label}
+function errNav(items,cur){
+  if(!items.length)return '';
+  const i=Math.max(0,items.findIndex(x=>x.key===cur)), n=items.length;
+  return `<div class="enav"><div class="enh"><span class="ecount">エラー <b>${n}</b>件</span>${n>1?`<span class="epos">${i+1}件目を表示中。ぜんぶ直すと完了できます</span>`:''}</div>
+  ${n>1?`<div class="etabs">${items.map((x,j)=>`<button class="etab ${j===i?'on':''}" data-a="focusErr" data-v="${x.key}"><i>${j+1}</i><span><b>${L(x.id)}</b><small>${x.label}</small></span></button>`).join('')}</div>`:''}</div>`;
+}
+function errNums(items){const o={};items.forEach((x,j)=>{if(!o[x.id])o[x.id]={n:j+1,key:x.key}});return o}
+// 重なったカード：ほかにもエラーがあると、後ろに赤いカードが重なって見える
+function estack(inner,more){return `<div class="estack ${more>=2?'more2':more?'more':''}">${inner}</div>`}
+function prog(t){let d='';for(let i=0;i<t.need;i++)d+=`<i class="${i<t.done?'on':''}"></i>`;return `<div class="prog"><span class="n">あと${left(t)}本</span>${d}</div>`}
+function voiceTag(){return S.voiceLine?`<span class="voice"><b>音声</b>「${S.voiceLine}」</span>`:''}
+function side(inner){return `<div class="dside">${inner}<div class="last">直前：${S.last||'—'}</div></div>`}
+function flashEl(){if(!S.flash)return '';return `<div class="flash ${S.flash.kind}" role="status"><span class="ck">${S.flash.kind==='ok'?'✓':'i'}</span>${S.flash.text}</div>`}
+// 在庫棚（SS）の記録から：合計・ロボットが取れる（先頭から続く分）・ブロックされて取れない
+const recSku=x=>typeof x==='string'?x:x?.sku;
+function ssStock(sku){
+  let total=0,pick=0,cap=0;
+  for(const l of Object.values(S.lanes)){
+    if(l.plan===sku)cap+=CAP[l.z];
+    const r=l.rec.map(recSku); total+=r.filter(x=>x===sku).length;
+    let k=0; while(k<r.length&&r[k]===sku)k++; pick+=k;
+  }
+  return {total,pick,blocked:total-pick,cap:Math.max(cap,1)};
+}
+// 作業前の画面：上に「今日いれる → 在庫棚 → ロボット → 売場 → 売れる」のパイプライン（実際の合計）、
+// 下に「とりだす」「いれる」のグループ。いれるは急ぎ（売場の残りが少ない）だけを出し、ほかは畳む
+const URGENT=0.35;
+const mrTasks=()=>Array.isArray(S.mr)?S.mr:S.mrt;
+let SHOWALL=false;
+function whyMR(t){
+  if(t.why==='ブロックの原因'){const r=S.lanes[t.lane].rec.map(recSku);const who=r.find((x,i)=>i>0&&x!==t.sku);const n=r.slice(1).filter(x=>x!==t.sku).length;return `ロボットが取れない。とりだすと${who?sn(who):'後ろの飲料'}${n}本が取れる`}
+  return '古い在庫から売場へ';
+}
+function pipeline(opt){
+  const rs=S.restock;
+  const add=rs.reduce((n,t)=>n+left(t),0);
+  let pick=0; const seen=new Set();
+  for(const t of rs)if(!seen.has(t.sku)){seen.add(t.sku);pick+=ssStock(t.sku).pick}
+  const low=rs.filter(t=>dsInfo(t.sku).ratio<URGENT).length, dsSum=rs.reduce((n,t)=>n+dsInfo(t.sku).level,0);
+  const st=(k,big,sub,cls='')=>`<div class="pst ${cls}"><span class="pk">${k}</span><b>${big}</b>${sub?`<span class="ps">${sub}</span>`:''}</div>`;
+  return `<div class="pipe">
+    ${opt.rs?st('今日いれる',`${add}本`,'','in')+'<span class="par">→</span>':''}
+    ${st('在庫棚',`${pick}本`,'','ss')}
+    <span class="par">→</span>
+    ${st('売場',`残り少ない ${low}種類`,`全体で約${dsSum}本`,low?'low':'')}
+  </div>`;
+}
+function workCard(t,kind){
+  const ds=dsInfo(t.sku), ss=ssStock(t.sku), done=!left(t);
+  if(kind==='mr')return `<button class="wc mr ${done?'done':''}" data-a="fm" data-v="${t.id}">${bt(t.sku,'sm')}<span class="wn"><b>${sn(t.sku)}</b><small>${done?'完了':whyMR(t)}</small></span><span class="wq">${done?'✓':left(t)+'本'}</span></button>`;
+  return `<div class="wc ${done?'done':''}">${bt(t.sku,'sm')}<span class="wn"><b>${sn(t.sku)}</b><small>${done?'完了':`売場 約${ds.level}・在庫棚 ${ss.pick}`}</small></span><span class="wq">${done?'✓':'+'+left(t)}</span></div>`;
+}
+function workBoard(opt={rs:true,mr:false}){
+  const mr=mrTasks();
+  const rsOpen=S.restock.filter(t=>left(t)).sort((a,b)=>dsInfo(a.sku).ratio-dsInfo(b.sku).ratio);
+  const urgent=rsOpen.filter(t=>dsInfo(t.sku).ratio<URGENT), rest=rsOpen.filter(t=>dsInfo(t.sku).ratio>=URGENT), doneRs=S.restock.filter(t=>!left(t));
+  const shown=SHOWALL?[...urgent,...rest]:urgent;
+  const mrSec=opt.mr?`<section class="wg mr"><div class="wh"><b>とりだす</b><span>${mr.filter(t=>left(t)).length}件　押すと、どこから何本かを案内します</span></div><div class="wl">${mr.map(t=>workCard(t,'mr')).join('')}</div></section>`:'';
+  const rsSec=opt.rs?`<section class="wg rs"><div class="wh"><b>いれる</b><span>急ぎ ${urgent.length}種類（売場の残りが少ない順）</span>${rest.length?`<button class="wmore" data-a="showall">${SHOWALL?'急ぎだけにする':`ほか${rest.length}種類を見る`}</button>`:''}</div>
+    <div class="wl">${shown.map(t=>workCard(t,'rs')).join('')||'<span class="small">急ぎの飲料はありません</span>'}</div>
+    ${doneRs.length?`<div class="wdone">完了 ${doneRs.length}種類：${doneRs.map(t=>sn(t.sku)).join('・')}</div>`:''}</section>`:'';
+  return `${pipeline(opt)}<div class="wgs ${opt.mr&&opt.rs?'two':''}">${mrSec}${rsSec}</div>`;
+}
+function flowGrid(opt){return workBoard(opt)}
+function restockGrid(){return workBoard({rs:true,mr:false})}
+function viewB(sku,top=''){
+  const lane=targetLane(sku), t=openRestock(sku), pre=S.scanned!==sku;
+  if(LOCVIEW!=='mini'&&lane){
+    const nb=neighbors(lane), [r]=lane.split('-').map(Number);
+    return `<div class="dmain one"><div class="now b2">${top}
+      <div class="b2grid"><div class="b2head">
+        <div class="prod">${bt(sku,'xl')}<div><div class="k">${pre?'次にいれる':'スキャンした飲料'}</div><div class="mid">${sn(sku)}</div></div></div>
+        <div class="mid">${L(lane)}へ</div>
+        ${LOCVIEW==='mirror'?`<div class="nb"><span>${nb.left}</span><b>ここ</b><span>${nb.right}</span></div>`:LOCVIEW==='row'?`<div class="sub"><b>${BODY[r]}</b>の段</div>`:''}
+        ${t?prog(t):'<div class="sub">推奨本数はありません</div>'}
+        ${pre?'<div class="sub">ケースをスキャンすると始まります</div>':''}
+        <button class="link" data-a="back">一覧に戻る</button>
+      </div><div class="b2viz">${vizFor(lane)}</div></div>
+      ${!pre&&SKU[sku].noDS?'<div class="info"><b>補充はできます</b>この飲料は売場の陳列棚に登録されていません。売場への登録は店舗側で行います</div>':''}
+      ${voiceTag()}${flashEl()}</div></div>`;
+  }
+  return `<div class="dmain"><div class="now">${top}
+    <div class="prod">${bt(sku,'xl')}<div><div class="k">${pre?'次にいれる':'スキャンした飲料'}</div><div class="mid">${nm(sku)}</div></div></div>
+    <div class="big">${lane?L(lane)+'へ':'置けるレーンがありません'}</div>
+    ${t?prog(t):'<div class="sub">推奨本数はありません。置くならこのレーン</div>'}
+    ${!pre&&SKU[sku].noDS?'<div class="info"><b>補充はできます</b>この飲料は売場の陳列棚に登録されていません。売場への登録は店舗側で行います</div>':''}
+    ${pre?'<div class="sub">ケースをスキャンすると始まります</div>':''}
+    ${voiceTag()}<button class="link" data-a="back">一覧に戻る</button>
+  ${flashEl()}</div>${side(locator(lane))}</div>`;
+}
+function renderLog(){
+  document.getElementById('log').innerHTML=S.log.length?S.log.slice(0,80).map(e=>`<li><span class="tm">${e.t}</span><span class="ln">${e.lane||''}</span><span class="dw">${e.dw||''}</span><span class="k-${e.kind}">${e.basis?`<span class="bs-${e.basis==='推定'?'g':e.basis==='実物'?'x':'r'}">${e.basis}</span>`:''}${e.text}</span></li>`).join(''):'<li><span class="tm">—</span><span class="ln"></span><span class="dw"></span><span>まだ何も起きていない。ディスプレイの「いれる」か「だす」から始める</span></li>';
+}
+/* ---------- 「どこに入れるか」の見せ方（比較用に切り替えられる） ---------- */
+let LOCVIEW='mirror';
+const LOCVIEWS={mini:'今の縮図',mirror:'棚をそのまま',row:'段→レーンの2段階'};
+const BODY={6:'頭の上',5:'目の高さ',4:'胸の高さ',3:'腰の高さ',2:'ひざの高さ',1:'足もと'};
+// レーンに見えている飲料（手前の1本。補充も手前から置く）。空なら棚割りの飲料を薄く
+function laneFace(id){const l=S.lanes[id],top=l.rec[0],sku=typeof top==='string'?top:top?.sku;return sku?{sku,n:l.rec.length,empty:false}:{sku:l.plan,n:l.rec.length,empty:!l.rec.length}}
+function bottleSVG(sku,x,y,s,op=1){
+  const z=SKU[sku].z, c=SKU[sku].c, w=(z===1?22:z===3?30:18)*s, h=(z===1?30:z===3?62:50)*s, nw=w*0.42, nh=(z===1?0:9*s);
+  return `<g opacity="${op}"><rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" rx="${w*0.3}" fill="${c}"/>${nh?`<rect x="${x-nw/2}" y="${y-h-nh}" width="${nw}" height="${nh+2}" rx="${nw*0.3}" fill="${c}"/>`:''}</g>`;
+}
+function pinSVG(x,y){
+  return `<g transform="translate(${x} ${y})"><ellipse class="rip" cx="0" cy="4" rx="16" ry="5" fill="var(--ink)" opacity=".25"/><g class="bob"><path d="M0 0 L-13 -24 A15 15 0 1 1 13 -24 Z" fill="var(--ink)"/><circle cx="0" cy="-33" r="5.5" fill="var(--page)"/></g></g>`;
+}
+function neighbors(id){
+  const [r,c]=id.split('-').map(Number), f=k=>k<1||k>10?null:laneFace(`${r}-${k}`);
+  const a=f(c-1), b=f(c+1);
+  return {left:a?sn(a.sku):'左端', right:b?sn(b.sku):'右端', text:`${a?sn(a.sku):'左端'}と${b?sn(b.sku):'右端'}の間`};
+}
+// 棚全体（6段×10レーン）
+function shelfSVG(hl,mode){
+  const X0=46,X1=900,Y0=26,Y1=532, LWd=(X1-X0)/10, RH=(Y1-Y0)/6, [hr,hc]=hl.split('-').map(Number);
+  const cx=c=>X0+(c-0.5)*LWd, rowY=r=>Y0+(6-r)*RH;
+  let s=`<rect x="${X0-6}" y="${Y0-6}" width="${X1-X0+12}" height="${Y1-Y0+12}" rx="8" fill="var(--fill-2)" stroke="var(--ink-3)" stroke-width="3"/>`;
+  for(const r of ROWS){
+    s+=`<text x="${X0-14}" y="${rowY(r)+RH/2+6}" font-size="17" fill="var(--ink-3)" text-anchor="end">${r}段</text>`;
+    for(const c of COLS){
+      const id=`${r}-${c}`, on=id===hl, f=laneFace(id), x=X0+(c-1)*LWd, y=rowY(r);
+      const dim=mode==='mirror'&&!on?0.22:mode==='arrow'&&!on?0.12:1;
+      s+=`<rect x="${x+3}" y="${y+3}" width="${LWd-6}" height="${RH-6}" rx="6" fill="var(--page)" stroke="${on?'var(--acc)':'var(--line)'}" stroke-width="${on?6:1.5}" opacity="${on?1:Math.max(dim,0.5)}"/>`;
+      if(mode!=='arrow'||on)s+=bottleSVG(f.sku,x+LWd/2,y+RH-12,mode==='arrow'?1.1:1,f.empty?0.18*(on?3:1):dim);
+      if(mode==='mirror'&&!f.empty&&!on)s+='';
+    }
+  }
+  for(const c of COLS)if(c===1||c%5===0)s+=`<text x="${cx(c)}" y="${Y1+24}" font-size="15" fill="var(--ink-3)" text-anchor="middle">${c}</text>`;
+  const tx=cx(hc);
+  s+=pinSVG(tx,rowY(hr)+8);
+  return `<svg class="viz" viewBox="0 0 1000 560" role="img" aria-label="${L(hl)}の位置">${s}</svg>`;
+}
+// 段→レーンの2段階
+function rowSVG(hl){
+  const [hr,hc]=hl.split('-').map(Number);
+  const MX=40,MW=110,Y0=40,Y1=520,RH=(Y1-Y0)/6, rowY=r=>Y0+(6-r)*RH;
+  let s='';
+  // 左：人と棚（高さ180cm、人は165cm）
+  const px=MX+MW+56, foot=Y1, head=Y1-(Y1-Y0)*165/180;
+  s+=`<rect x="${MX}" y="${Y0}" width="${MW}" height="${Y1-Y0}" rx="6" fill="var(--fill-2)" stroke="var(--ink-3)" stroke-width="3"/>`;
+  for(const r of ROWS)s+=`<rect x="${MX+4}" y="${rowY(r)+3}" width="${MW-8}" height="${RH-6}" rx="4" fill="${r===hr?'var(--acc)':'var(--page)'}" opacity="${r===hr?1:0.6}"/><text x="${MX+MW/2}" y="${rowY(r)+RH/2+6}" font-size="16" fill="${r===hr?'var(--on-acc)':'var(--ink-3)'}" text-anchor="middle">${r}段</text>`;
+  const hh=(foot-head);
+  s+=`<g fill="var(--staff)" opacity=".75"><circle cx="${px}" cy="${head+hh*0.07}" r="${hh*0.07}"/><rect x="${px-hh*0.08}" y="${head+hh*0.15}" width="${hh*0.16}" height="${hh*0.37}" rx="${hh*0.05}"/><rect x="${px-hh*0.075}" y="${head+hh*0.5}" width="${hh*0.065}" height="${hh*0.5}" rx="${hh*0.03}"/><rect x="${px+hh*0.01}" y="${head+hh*0.5}" width="${hh*0.065}" height="${hh*0.5}" rx="${hh*0.03}"/></g>`;
+  const ly=rowY(hr)+RH/2;
+  s+=`<line x1="${MX+MW}" y1="${ly}" x2="${px+60}" y2="${ly}" stroke="var(--acc)" stroke-width="4" stroke-dasharray="8 6"/><text x="${px+66}" y="${ly+8}" font-size="24" font-weight="700" fill="var(--acc)">${BODY[hr]}</text>`;
+  // 右：その段の10レーン
+  const X0=400,X1=980, LWd=(X1-X0)/10, top=150, bot=430;
+  s+=`<text x="${X0}" y="${top-40}" font-size="26" font-weight="700" fill="var(--ink)">${hr}段目（${BODY[hr]}）</text>`;
+  s+=`<rect x="${X0-6}" y="${top-6}" width="${X1-X0+12}" height="${bot-top+12}" rx="8" fill="var(--fill-2)" stroke="var(--ink-3)" stroke-width="3"/>`;
+  for(const c of COLS){
+    const id=`${hr}-${c}`, on=c===hc, f=laneFace(id), x=X0+(c-1)*LWd;
+    s+=`<rect x="${x+3}" y="${top+3}" width="${LWd-6}" height="${bot-top-6}" rx="6" fill="${on?'var(--acc-soft)':'var(--page)'}" stroke="${on?'var(--acc)':'var(--line)'}" stroke-width="${on?6:1.5}"/>`;
+    s+=bottleSVG(f.sku,x+LWd/2,bot-18,1.35,f.empty?0.25:(on?1:0.85));
+    s+=`<text x="${x+LWd/2}" y="${bot+30}" font-size="15" fill="${on?'var(--acc)':'var(--ink-3)'}" font-weight="${on?700:400}" text-anchor="middle">${c}</text>`;
+  }
+  s+=pinSVG(X0+(hc-0.5)*LWd,top+10);
+  return `<svg class="viz" viewBox="0 0 1000 560" role="img" aria-label="${L(hl)}の位置">${s}</svg>`;
+}
+function vizFor(lane){return LOCVIEW==='row'?rowSVG(lane):shelfSVG(lane,LOCVIEW)}
+
+
+// テスト用の実棚：1レーン＝奥行き方向に並ぶ1列。各段を真上から見た図（飲料は丸＝キャップ側から見た形）。
+// 下が手前＝先頭。ロボットが取るのも、スタッフが補充で置く（「＋置く」）のも手前。なので奥ほど古い
+function laneDepth(id,l,on){
+  const n=CAP[l.z], k=Math.max(n,l.act.length); let h='';
+  for(let i=0;i<k;i++){
+    const b=l.act[i];
+    h+=b?`<span class="sl"><button class="bb z${SKU[b.sku].z} ${i===0?'front':''}" style="--c:${SKU[b.sku].c}" data-a="take" data-v="${id}|${b.uid}" title="${nm(b.sku)}を取る${i===0?'（先頭）':''}" ${on?'':'disabled'}></button></span>`
+        :'<span class="sl e"></span>';
+  }
+  return `<div class="pb z${l.z}" style="--n:${n}">${h}</div>`;
+}
+function shelfDir(inner){
+  return `<div class="pshelfw"><div class="pdir"><span></span>↑ 奥：古い飲料ほど奥に残る</div>${inner}<div class="pdir"><span></span>↓ 手前：ロボットが取るのも、「＋置く」で置くのもここ</div></div>`;
+}
+
+let S;
+function laneCls(id){const l=S.lanes[id];return l.errs.length?'err':l.unused?'hold':''}
+
+function init(){
+  const voice=S?S.voice:false; N=0;
+  const lanes={};
+  for(const [id,[z,plan,arr]] of Object.entries(PLAN)){
+    const [row,col]=id.split('-').map(Number);
+    lanes[id]={id,row,col,z,plan,act:arr.map(s=>({uid:nid('b'),sku:s})),rec:arr.slice(),errs:[],unused:false,offset:0,tries:0};
+  }
+  S={lanes,mode:'home',kind:null,phase:null,rs:'none',mr:'none',robot:'running',inside:false,
+    hand:{kase:null,carry:[],sel:null},scanned:null,pending:[],focus:{t:'list'},phaseA:null,blocked:false,confirm:null,notice:null,
+    flash:null,last:'',voiceLine:'',log:[],stats:{in:0,out:0,back:0},lastSum:null,steps:null,start:0,showRec:false,voice,simMsg:'',scen:null,
+    restock:makeRestock(), mrt:makeMR()};
+}
+
+/* ---------- 補助 ---------- */
+const inSession=()=>S.mode==='session';
+const KIND={rs:'いれる',mr:'とりだす'}, KIND2={rs:'補充',mr:'とりだし'};
+function elapsed(){const s=Math.max(0,Math.floor((Date.now()-S.start)/1000));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+function log(text,kind='info',lane='',dw='',basis=''){S.log.unshift({t:inSession()?elapsed():'--:--',text,kind,lane,dw,basis})}
+function say(t){S.voiceLine=t;if(!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+let flashT; function flash(text,kind='ok'){S.flash={text,kind};clearTimeout(flashT);flashT=setTimeout(()=>{S.flash=null;render()},1700)}
+let msgT; function simMsg(t){S.simMsg=t;clearTimeout(msgT);msgT=setTimeout(()=>{S.simMsg='';render()},2600)}
+const left=t=>t.need-t.done;
+const openRestock=sku=>S.restock.find(t=>t.sku===sku&&left(t)>0);
+function targetLane(sku){
+  const t=openRestock(sku); if(t)return t.lane;
+  const c=Object.values(S.lanes).filter(l=>l.plan===sku&&!l.unused&&l.act.length<CAP[l.z]).sort((a,b)=>(CAP[b.z]-b.act.length)-(CAP[a.z]-a.act.length));
+  return c[0]?.id||null;
+}
+function counts(arr){const m=new Map();for(const s of arr)m.set(s,(m.get(s)||0)+1);return m}
+function compStr(arr){if(!arr.length)return '空';return [...counts(arr)].map(([k,n])=>`${sn(k)} ${n}本`).join('・')}
+function mismatch(l){const a=counts(l.act.map(b=>b.sku)),r=counts(l.rec);if(a.size!==r.size)return true;for(const [k,n] of a)if(r.get(k)!==n)return true;return false}
+function errItems(){return allErrs().slice().reverse().map(({l,e})=>({id:l.id,key:`${l.id}|${e.t}`,label:EMSG[e.type].t}))}
+function allErrs(){const out=[];for(const l of Object.values(S.lanes))for(const e of l.errs)out.push({l,e});return out.sort((a,b)=>b.e.t-a.e.t)}
+/* ---------- エラー（Phase A：起きた瞬間に音声と大きな画面、Phase B：直さず次へ進んだら上部の帯） ---------- */
+const EMSG={
+  size:{t:'サイズが合わない飲料が置かれました',a:(l,e)=>`${L(l.id)}から、今置いた${ZNAME[e.z]}の飲料を取り出してください`,v:(l)=>`${Lv(l.id)}。今置いた商品はこのレーンに補充できません。商品を取り出してください`},
+  noscan:{t:'スキャンされずに置かれました',a:(l)=>`${L(l.id)}から今置いた飲料を取り出し、スキャンしてから置き直してください`,v:(l)=>`${Lv(l.id)}。商品がスキャンされずに補充されました。商品を取り出して再度スキャンしてください`},
+  put:{t:'とりだし中に飲料が置かれました',a:(l)=>`${L(l.id)}から今置いた飲料を取り出してください（取り出した飲料は、取ったレーンにだけ戻せます）`,v:(l)=>`${Lv(l.id)}。とりだし中は、このレーンに置けません。取り出してください`},
+  removed:{t:'飲料が取り出されました',a:(l)=>`取り出した飲料を${L(l.id)}に戻してください`,v:(l)=>`${Lv(l.id)}。商品が取り出されました。商品を元の場所に戻してください`},
+  match:{t:'重さが記録と合いません',a:(l)=>`${L(l.id)}の中身を記録どおりにしてください。何度やっても直らない場合は、直らないレーンとして報告できます`,v:(l)=>`${Lv(l.id)}。重さが記録と合いません`},
+};
+function addErr(l,e,dw){
+  e.t=++N; l.errs.push(e); S.phaseA={lane:l.id,t:e.t}; S.blocked=false;
+  log(`${EMSG[e.type].t} → エラー（音声と画面で知らせる）`,'err',L(l.id),dw);
+  const n=allErrs().length;
+  say(EMSG[e.type].v(l,e)+(n>1?`。エラーは全部で${n}件あります`:''));
+}
+function dropErr(l,e,text){
+  l.errs.splice(l.errs.indexOf(e),1);
+  if(S.phaseA&&S.phaseA.t===e.t)S.phaseA=null;
+  log(text||'エラーが解消した','ok',L(l.id));
+  const rest=allErrs().length;
+  flash(rest?`エラーが解消しました。残り${rest}件`:'エラーが解消しました'); say(rest?`ありがとうございます。エラーは残り${rest}件です`:'ありがとうございます');
+  if(S.blocked&&!allErrs().length)S.blocked=false;
+}
+function toPhaseB(){if(S.phaseA){S.phaseA=null;log('エラーを直さずに次の作業へ → 上部の帯に残す（Phase B）','err')}}
+
+/* ---------- 重さの変化の判定 ---------- */
+function onAdd(l,sku){
+  const m=meas(SKU[sku].w), z=sizeOf(m), dw=`+${m}g`;
+  if(S.phase==='exit'){S.phase='work';log('出る前に棚に触れた → 作業に戻す')}
+  if(l.offset)l.tries++;
+  if(S.kind==='rs'){
+    const rm=l.errs.find(e=>e.type==='removed'&&e.z===z);
+    if(rm){dropErr(l,rm,`取り出された${ZNAME[z]}の1本が戻された → 解消`);return}
+    if(z!==l.z){addErr(l,{type:'size',z},dw);return}
+    const sc=S.scanned;
+    if(!sc||SKU[sc].z!==z){addErr(l,{type:'noscan',z},dw);return}
+    l.rec.unshift(sc); S.stats.in++;
+    const t=openRestock(sc); if(t)t.done++;
+    const other=t&&t.lane!==l.id;
+    log(`${ZNAME[z]}の1本が増えた。スキャンが${sn(sc)}なので${sn(sc)}を補充したとみなす${other?`（案内は${L(t.lane)}。記録は置いたレーンに合わせた）`:''}`,'ok',L(l.id),dw,'推定');
+    if(t&&left(t)===0){S.focus={t:'list'};flash(`${sn(sc)} 完了`);say(`${sn(sc)}は完了です`)}
+    else{S.focus={t:'B',sku:sc};flash(other?`${L(l.id)}に記録しました（案内は${L(t.lane)}）`:`${L(l.id)}　${sn(sc)} +1`);if(t)say(`${sn(sc)}、あと${left(t)}本`)}
+    S.last=`${L(l.id)} ${sn(sc)} +1`;
+    if(sku!==sc)log(`テスト用：実物は${sn(sku)}。システムは${sn(sc)}と記録したので、記録が実棚とずれた（今の仕組みでは気づけない）`,'err',L(l.id),'','実物');
+    return;
+  }
+  // とりだし
+  if(z!==l.z){addErr(l,{type:'size',z},dw);return}
+  const p=[...S.pending].reverse().find(p=>p.from===l.id&&SKU[p.sku].z===z);
+  if(p){
+    S.pending.splice(S.pending.indexOf(p),1); l.rec.unshift(p.sku); S.stats.out--; S.stats.back++;
+    if(p.task){const t=S.mrt.find(t=>t.id===p.task);t.done--}
+    log(`${ZNAME[z]}の1本が、取り出したのと同じレーンに戻った → ${sn(p.sku)}を戻したとみなす`,'ok',L(l.id),dw,'推定');
+    flash(`${sn(p.sku)}を戻しました`,'info'); say('戻しました'); S.last=`${L(l.id)} ${sn(p.sku)} 戻した`;
+    return;
+  }
+  addErr(l,{type:'put',z},dw);
+}
+function onRemove(l,sku){
+  const m=meas(SKU[sku].w), z=sizeOf(m), dw=`−${m}g`;
+  if(S.phase==='exit'){S.phase='work';log('出る前に棚に触れた → 作業に戻す')}
+  if(l.offset)l.tries++;
+  const fix=l.errs.find(e=>(e.type==='size'||e.type==='noscan'||e.type==='put')&&e.z===z);
+  if(fix){dropErr(l,fix,`置かれた${ZNAME[z]}の1本が取り出された → 解消`);return}
+  if(S.kind==='rs'){addErr(l,{type:'removed',z},dw);return}
+  // とりだし：今のシステムと同じく「手前の1本が出た」とみなす
+  const front=l.rec[0];
+  if(!front||SKU[front].z!==z){addErr(l,{type:'match',z},dw);return}
+  l.rec.shift(); S.stats.out++;
+  const t=S.mrt.find(t=>t.lane===l.id&&t.sku===front&&left(t)>0);
+  S.pending.push({sku:front,from:l.id,task:t?.id});
+  if(t)t.done++;
+  toPhaseB();
+  log(`${ZNAME[z]}の1本が減った。手前から抜くルールどおり、先頭の${sn(front)}が出たとみなす`,'ok',L(l.id),dw,'推定');
+  if(sku!==front)log(`テスト用：実際に取ったのは${sn(sku)}。システムは${sn(front)}が出たと記録したので、記録が実棚とずれた（今の仕組みでは気づけない）`,'err',L(l.id),'','実物');
+  if(t&&left(t)===0){S.focus={t:'list'};flash(`${sn(t.sku)}（${t.why}） 完了`);say(`${sn(t.sku)}は完了です。残りを手前に詰めてください`)}
+  else if(t){S.focus={t:'C',id:t.id};flash(`${sn(t.sku)} ${t.done} / ${t.need}`);say(`${sn(t.sku)}、あと${left(t)}本`)}
+  else flash(`${L(l.id)} ${sn(front)} −1`,'info');
+  S.last=`${L(l.id)} ${sn(front)} −1`;
+}
+
+/* ---------- 始まり・中断・完了 ---------- */
+const STEPS={rs:['ロボットを止める','棚を作業の角度にする','スキャナーの接続を確かめる'],mr:['ロボットを止める','カーテンを開ける','棚を作業の角度にする']};
+let stepT;
+function begin(kind,resume){
+  S.mode='session'; S.kind=kind; S.phase='start'; S.inside=true; S.robot='stopped'; S.confirm=null; S.notice=null;
+  if(!resume){S.start=Date.now();S.stats={in:0,out:0,back:0};S.pending=[];S.scanned=null;S.focus={t:'list'}}
+  S[kind]='active';
+  S.steps={list:resume?['中断した作業を読み込む',...STEPS[kind].slice(1)]:STEPS[kind],i:0};
+  log(`「${KIND[kind]}」を${resume?'再開':'開始'}。アプリがロボットを止め、棚を作業の角度にする`);
+  say(`${KIND2[kind]}を${resume?'再開':'開始'}します。準備ができるまでお待ちください`);
+  clearTimeout(stepT);
+  if(INSTANT){S.steps.i=S.steps.list.length;ready();return}
+  const tick=()=>{S.steps.i++;if(S.steps.i>=S.steps.list.length){ready()}else stepT=setTimeout(tick,500);render()};
+  stepT=setTimeout(tick,500);
+}
+function ready(){
+  S.phase='work';
+  const bad=Object.values(S.lanes).filter(l=>l.errs.length&&!l.unused);
+  if(bad.length)log(`エラーのあるレーンが${bad.length}件（${bad.map(l=>L(l.id)).join('、')}）。止めずに始め、帯で知らせる`,'err');
+  say(S.kind==='rs'?'準備ができました。飲料をスキャンしてください':'準備ができました。案内の飲料を、手前から取り出してください');
+}
+function pause(why){
+  const k=S.kind; S[k]='paused'; S.mode='home'; S.phase=null; S.confirm=null; S.phaseA=null; S.blocked=false;
+  S.hand={kase:null,carry:[],sel:null}; S.scanned=null;
+  if(why==='left'){S.inside=false;S.notice={k,text:`ウォークインに人がいないのに、${KIND2[k]}が完了していません。ロボットは止まったままです。`};log(`完了せずにウォークインから人がいなくなった → ${KIND2[k]}は中断。ロボットは止めたまま`,'err')}
+  else log(`「ホームへ」→ 確認のうえ${KIND2[k]}を中断。ロボットは止めたまま`,'err');
+}
+function tryFinish(){
+  const es=allErrs();
+  if(es.length){S.blocked=true;S.phaseA=null;log(`「完了」を押した → エラーが${es.length}件あるので完了できない。一覧で見せる`,'err');say(`完了の前に、エラーを直してください。${Lv(es[0].l.id)}など、${es.length}件あります`);return}
+  S.phase='exit'; S.blocked=false;
+  log('「完了」を押した → エラー0件。スタッフが出たら、棚を戻してロボットを再開する','ok');
+  say('OKです。ウォークインから出てください。人がいなくなると、ロボットが動き出します');
+}
+function complete(){
+  const k=S.kind;
+  S.lastSum={k,stats:{...S.stats},dur:elapsed(),at:new Date()};
+  S[k]='none'; S.mode='home'; S.kind=null; S.phase=null; S.robot='running'; S.inside=false; S.pending=[]; S.scanned=null;
+  S.hand={kase:null,carry:[],sel:null};
+  log(`人がいなくなった → ${KIND2[k]}を完了。棚を戻し、ロボットを再開`,'ok');
+  say(`${KIND2[k]}が完了しました`);
+}
+
+/* ---------- 画面 ---------- */
+function band(){
+  if(S.phaseA||S.blocked)return '';
+  const it=errItems(); if(!it.length)return '';
+  const x=it[it.length-1], lanes=[...new Set(it.map(x=>L(x.id)))];
+  return `<button class="eband" data-a="focusErr" data-v="${x.key}"><span class="ecn">${it.length}</span>件のエラー　${lanes.length>1?lanes.join('、'):`${lanes[0]}：${x.label}`}<small>押すと直し方を表示</small></button>`;
+}
+function bar(){
+  const k=S.kind, pend=S.pending.length;
+  const title=S.phase==='start'?`${KIND[k]}：準備中`:S.phase==='exit'?`${KIND[k]}：出てください`:`${KIND[k]}：作業中`;
+  const cls=S.phaseA||S.blocked?'err':'';
+  return `<div class="dbar ${cls}"><span class="t">${title}</span><span class="pill num" id="tm">${elapsed()}</span><span class="pill">ロボット：停止中</span>${allErrs().length?`<span class="pill errp">エラー ${allErrs().length}件</span>`:''}
+    ${pend?`<span class="pill acc">取り出し中 ${pend}本</span>`:''}<span class="sp"></span>
+    ${S.phase==='work'?`<button class="pill btn" data-a="home">ホームへ</button><button class="pill done" data-a="finish">完了</button>`:''}</div>`;
+}
+function viewStart(){
+  const st=S.steps, bad=Object.values(S.lanes).filter(l=>l.errs.length&&!l.unused);
+  return `<div class="dmain one"><div class="now">
+    <div class="k">${KIND2[S.kind]}の準備をしています。押す必要はありません</div>
+    <div class="steps2">${st.list.map((s,i)=>`<div class="${i<st.i?'ok':i===st.i?'now':''}"><i>${i<st.i?'✓':''}</i>${s}</div>`).join('')}</div>
+    ${bad.length?`<div class="info"><b>知っておいてください</b>エラーのあるレーンが${bad.length}件あります（${bad.map(l=>L(l.id)).join('、')}）。作業は始められます。作業中に上の帯から直し方を見られます</div>`:''}
+    ${voiceTag()}</div></div>`;
+}
+function viewRSList(){
+  return `<div class="dmain one"><div class="now top">${band()}
+    <div class="mid">飲料を補充してください</div>
+    ${restockGrid()}
+    ${flashEl()}</div></div>`;
+}
+function viewMRList(){
+  return `<div class="dmain one"><div class="now top">${band()}
+    <div class="mid">案内の飲料をとりだしてください</div>
+    ${workBoard({rs:false,mr:true})}
+    ${voiceTag()}${flashEl()}</div></div>`;
+}
+function viewC(t){
+  return `<div class="dmain"><div class="now">${band()}
+    <div class="k">先にとりだす：${t.why}</div>
+    <div class="big">${L(t.lane)}から<br>${sn(t.sku)}を${t.need}本</div>
+    <div class="prog"><span class="n">${t.done} / ${t.need}</span>${Array.from({length:t.need},(_,i)=>`<i class="${i<t.done?'on':''}"></i>`).join('')}</div>
+    <div class="hint"><span class="pic"></span>${t.done?'取り出したら、残りを手前に詰めてください':'手前の1本から取ってください（奥から取ると記録がずれます）'}</div>
+    ${voiceTag()}<button class="link" data-a="back">一覧に戻る</button>
+  ${flashEl()}</div>${side(locator(t.lane)+`<div class="prod" style="gap:.8em">${bt(t.sku)}<span class="small">${nm(t.sku)}</span></div>`)}</div>`;
+}
+function viewE(){
+  const l=S.lanes[S.phaseA.lane], e=l.errs.find(x=>x.t===S.phaseA.t), it=errItems(), key=`${l.id}|${e.t}`;
+  const M=EMSG[e.type];
+  return `<div class="dmain"><div class="now">
+    ${errNav(it,key)}
+    ${estack(`<div class="errbox">${e.z?btZ(e.z,'xl'):''}<div><div class="k err">${M.t}</div><div class="mid">${M.a(l,e)}</div></div></div>`,it.length-1)}
+    ${e.type==='match'?`<div class="sub">${l.tries>=2?`${l.tries}回触っても直っていません。重さのずれが同じなら、レーン側の問題の可能性があります。`:''}直らないレーンとして報告すると、このレーンは使わなくなり、オペレーターに届きます</div><button class="btn2 err" data-a="report" data-v="${l.id}" style="align-self:flex-start">直らないレーンとして報告し、使わない</button>`:'<div class="sub">直すと、自動で消えます</div>'}
+    ${voiceTag()}<button class="link" data-a="later">あとで直す（作業に戻る）</button>
+  ${flashEl()}</div>${side(locator(l.id,'err',it.length>1?errNums(it):null))}</div>`;
+}
+function viewBlocked(){
+  const it=errItems();
+  return `<div class="dmain"><div class="now top">
+    <div class="k err">まだ完了できません</div>
+    <div class="mid">エラーが${it.length}件あります。ぜんぶ直すと完了できます</div>
+    <div class="elist">${it.map((x,j)=>`<button class="eitem" data-a="focusErr" data-v="${x.key}"><i>${j+1}</i><div><b>${L(x.id)}</b><small>${x.label}</small></div></button>`).join('')}</div>
+    ${voiceTag()}<button class="link" data-a="later">作業に戻る</button>
+  ${flashEl()}</div>${side(locator(null,'err',errNums(it)))}</div>`;
+}
+function viewExit(){
+  return `<div class="dmain one"><div class="now">
+    <div class="k">エラーはありません</div>
+    <div class="big">ウォークインから<br>出てください</div>
+    <div class="sub">人がいなくなると、棚が元の角度に戻り、ロボットが動き出します。出る前に棚に触れると、作業に戻ります</div>
+    ${voiceTag()}<button class="link" data-a="later">作業に戻る</button>
+  </div></div>`;
+}
+function dlg(){
+  if(S.confirm!=='leave')return '';
+  const k=KIND2[S.kind];
+  return `<div class="dlg"><div class="box"><b>${k}を中断しますか？</b><div class="sub">作業した内容は残ります。ロボットは止まったままになるので、あとで必ず再開して完了してください。</div>
+    <div class="row"><button class="btn2" data-a="cancel">作業に戻る</button><button class="btn2 err" data-a="pause">中断してホームへ</button></div></div></div>`;
+}
+function viewHome(){
+  const rsCard=()=>{
+    if(S.rs==='paused')return `<button class="card go" data-a="resume" data-v="rs" style="border-color:var(--ask);background:var(--ask-soft)"><span class="lbl">いれる（補充）</span><b style="color:var(--ask)">中断中・再開する</b><span class="small">押すと準備から始まります。自動では始まりません</span></button>`;
+    if(S.mr!=='none')return `<div class="card go dis"><span class="lbl">いれる（補充）</span><b>いれる</b><span class="why">とりだしが${S.mr==='preparing'?'準備中':'中断中'}のため、今は始められません</span></div>`;
+    return `<button class="card go" data-a="startRS"><span class="lbl">いれる（補充）</span><b>いれる</b><span class="small">押すと、ロボットを止めて棚を傾けます</span></button>`;
+  };
+  const mrCard=()=>{
+    if(S.mr==='preparing')return `<div class="card go dis"><span class="lbl">とりだす</span><b>準備中</b><span class="why">ロボットを止めています。押す必要はありません。終わると自動で始まります</span></div>`;
+    if(S.mr==='paused')return `<button class="card go" data-a="resume" data-v="mr" style="border-color:var(--ask);background:var(--ask-soft)"><span class="lbl">とりだす</span><b style="color:var(--ask)">中断中・再開する</b><span class="small">押すと準備から始まります</span></button>`;
+    if(S.rs!=='none')return `<div class="card go dis"><span class="lbl">とりだす</span><b>とりだす</b><span class="why">補充が中断中のため、今は始められません</span></div>`;
+    return `<button class="card go" data-a="startMR"><span class="lbl">とりだす</span><b>とりだす</b><span class="small">押すと、ロボットを止めてカーテンを開けます</span></button>`;
+  };
+  const paused=S.rs==='paused'?'rs':S.mr==='paused'?'mr':null;
+  const ls=S.lastSum;
+  return `<div class="dbar ${paused?'ask':''}"><span class="t">Store App</span><span class="pill">スキャナー接続済み</span><span class="sp"></span><span class="pill num">${new Date().toTimeString().slice(0,5)}</span></div>
+  <div class="home"><div class="l"><div class="lbl">ロボット状態</div><div class="card"><b>${S.robot==='running'?'陳列中':'停止中'}</b><span class="small">${S.robot==='running'?'人・障害物・落下飲料：検知なし':paused?`${KIND2[paused]}が中断中のため止めています`:'準備中'}</span></div>
+    ${ls?`<div class="card"><span class="lbl">前回の${KIND2[ls.k]}</span><span class="small">${ls.at.toTimeString().slice(0,5)}に完了（${ls.dur}）。${ls.k==='rs'?`いれた ${ls.stats.in}本`:`だした ${ls.stats.out}本・戻した ${ls.stats.back}本`}</span></div>`:''}</div>
+  <div class="r">
+    ${S.notice?`<div class="card state err"><div><b style="font-size:1.1em">${KIND2[S.notice.k]}が完了していません</b><br><span class="small">${S.notice.text}</span></div></div>`:paused?`<div class="card state"><div><b style="font-size:1.1em">中断中の${KIND2[paused]}があります</b><br><span class="small">ロボットは止まったままです。再開して完了してください</span></div></div>`:''}
+    <div class="homecards">${rsCard()}${mrCard()}</div>
+    <div class="card off"><span class="lbl">中にはいる</span><b>それ以外の用事</b></div>
+    <div class="card off"><span class="lbl">レイアウト変更</span><b>レイアウト変更</b></div>
+  </div></div>`;
+}
+function renderDisplay(){
+  const d=document.getElementById('disp');
+  if(S.mode==='home'){d.innerHTML=viewHome();return}
+  let v;
+  if(S.phase==='start')v=viewStart();
+  else if(S.phase==='exit')v=viewExit();
+  else if(S.phaseA&&S.lanes[S.phaseA.lane].errs.some(e=>e.t===S.phaseA.t))v=viewE();
+  else if(S.blocked&&allErrs().length)v=viewBlocked();
+  else if(S.kind==='rs')v=S.focus.t==='B'?viewB(S.focus.sku,band()):viewRSList();
+  else{const t=S.focus.t==='C'?S.mrt.find(t=>t.id===S.focus.id):null;v=t&&left(t)?viewC(t):viewMRList()}
+  d.innerHTML=bar()+v+dlg();
+}
+
+/* ---------- テスト用の実棚 ---------- */
+function renderSim(){
+  const on=inSession()&&S.phase!=='start', h=S.hand, hasSel=!!h.sel, rs=S.kind==='rs';
+  const miss=Object.values(S.lanes).filter(mismatch).length;
+  let rows='';
+  for(const r of ROWS){
+    rows+=`<div class="prow"><em>${r}段</em>`;
+    for(const c of COLS){
+      const id=`${r}-${c}`, l=S.lanes[id], full=l.act.length>=CAP[l.z];
+      rows+=`<div class="pl ${l.errs.length?'err':''} ${l.unused?'unused':''} ${S.showRec&&mismatch(l)?'mis':''}"><div class="plh"><b>${id}</b><span>${sn(l.plan)}·${ZN[l.z]}</span></div>${laneDepth(id,l,on)}<button class="add" data-a="place" data-v="${id}" ${on&&hasSel&&!full?'':'disabled'}>${full?'満杯':'＋置く'}</button>
+        ${S.showRec?`<div class="rec">記録 ${compStr(l.rec)}</div>`:''}</div>`;
+    }
+    rows+='</div>';
+  }
+  const cases=Object.keys(SKU).map(s=>`<div class="case"><span class="bb z${SKU[s].z}" style="--c:${SKU[s].c}"></span><span class="nm">${nm(s)}<small>${SKU[s].w}g・${ZN[SKU[s].z]}${SKU[s].noDS?'・売場に未登録':''}</small></span>
+    <span class="bs"><button class="sb ${h.kase?.sku===s&&h.kase.scanned?'p':''}" data-a="scan" data-v="${s}" ${on&&rs?'':'disabled'}>スキャン</button><button class="sb ${h.kase?.sku===s&&!h.kase.scanned?'p':''}" data-a="grab" data-v="${s}" ${on?'':'disabled'}>スキャンせず</button></span></div>`).join('');
+  const chips=[];
+  if(h.kase)chips.push(`<button class="chip ${h.sel==='case'?'sel':''}" data-a="sel" data-v="case"><span class="bb z${SKU[h.kase.sku].z}" style="--c:${SKU[h.kase.sku].c}"></span>${sn(h.kase.sku)}のケース（${h.kase.scanned?'スキャン済み':'スキャンなし'}）</button>`);
+  for(const b of h.carry)chips.push(`<button class="chip ${h.sel===b.uid?'sel':''}" data-a="sel" data-v="${b.uid}"><span class="bb z${SKU[b.sku].z}" style="--c:${SKU[b.sku].c}"></span>${sn(b.sku)}（${b.from}から）</button>`);
+  const lockMsg=S.mode==='home'?(S.rs==='paused'||S.mr==='paused'?'作業は中断中。ディスプレイの「再開する」で戻れます':'ディスプレイの「いれる」か「だす」を押すと、実棚を操作できます'):'準備中…';
+  const scen=g=>SCEN.filter(c=>c.g===g).map(c=>`<button class="sb ${S.scen===c.id?'on':''}" data-a="scen" data-v="${c.id}">${c.name}</button>`).join('');
+  document.getElementById('sim').innerHTML=`
+    <div class="simh"><b>実棚（テスト用）</b><span class="tag ${S.inside?'on':''}">ウォークイン：${S.inside?'人がいる':'無人'}</span><span class="tag ${miss?'bad':''}">記録と実棚のずれ：${miss}レーン</span></div>
+    <div class="scen"><div class="lbl" style="font-size:11px">シナリオ（押すと、その場面まで自動で進む）</div>
+      <div class="grp2"><em>いれる</em>${scen('rs')}</div><div class="grp2"><em>とりだす</em>${scen('mr')}</div>
+      ${S.scen?`<div class="ds">${SCEN.find(c=>c.id===S.scen).desc}</div>`:'<div class="ds">どれかを押すと、最初からやり直してその場面まで進める。あとは自由に続けて操作できる。</div>'}</div>
+    <p class="simnote">飲料を押すと取る。「＋置く」で、手元で選んでいるものを手前に置く。各段を真上から見た図。飲料はレーンの奥行き方向に縦に並ぶ（丸＝1本）。下の端（黒い輪）が手前＝先頭。ロボットが取るのも、スタッフが補充で置くのも手前なので、上（奥）ほど古い。スキャンは「いれる」のときだけ使える。</p>
+    <div class="simbody">${shelfDir(`<div class="pshelf">${rows}${on?'':`<div class="lock">${lockMsg}</div>`}</div>`)}<div class="simside"><div class="grp"><div class="lbl" style="font-size:11px">ケース（台車に載っている）</div><div class="cases">${cases}</div></div>
+    <div class="grp"><div class="lbl" style="font-size:11px">手元（置くものを選ぶ）</div><div class="hand">${chips.join('')||'<span class="empty">何も持っていない</span>'}</div></div></div></div>
+    <div class="simmsg" role="status">${S.simMsg}</div>
+    <div class="ctl">
+      <button class="cb p" data-a="leave" ${S.inside?'':'disabled'} title="人検知で、ウォークインに人がいなくなった状態を作る">ウォークインから出る</button>
+      <button class="cb ${S.showRec?'on':''}" data-a="rec" aria-pressed="${S.showRec}">記録を重ねて表示</button>
+    </div>
+    <div class="ctl"><span class="lbl" style="font-size:11px">「どこへ」の見せ方（比較用）</span>${Object.entries(LOCVIEWS).map(([k,v])=>`<button class="cb ${LOCVIEW===k?'on':''}" data-a="locview" data-v="${k}">${v}</button>`).join('')}
+      <button class="cb ${S.voice?'on':''}" data-a="voice" aria-pressed="${S.voice}">音声で案内</button>
+      <span class="sp"></span><button class="cb" data-a="reset">最初からやり直す</button>
+    </div>`;
+}
+function render(){renderDisplay();renderSim();renderLog();sceneDraw()}
+
+/* ---------- 操作 ---------- */
+const act={
+  startRS(){begin('rs',false)}, startMR(){begin('mr',false)},
+  resume(k){begin(k,true)},
+  fr(id){const t=S.restock.find(t=>t.id===id);if(left(t))S.focus={t:'B',sku:t.sku}},
+  fm(id){const t=S.mrt.find(t=>t.id===id);if(left(t)){S.focus={t:'C',id};say(`${Lv(t.lane)}から、${sn(t.sku)}を${left(t)}本、手前から取り出してください`)}},
+  back(){S.focus={t:'list'}},
+  home(){S.confirm='leave'}, cancel(){S.confirm=null}, pause(){pause('home')},
+  finish(){tryFinish()},
+  later(){if(S.phase==='exit'){S.phase='work';log('作業に戻った')}S.phaseA=null;S.blocked=false},
+  focusErr(v){let [id,t]=v.split('|');if(!t)t=S.lanes[id].errs.at(-1).t;S.phaseA={lane:id,t:+t};S.blocked=false},
+  report(id){const l=S.lanes[id];l.unused=true;l.errs=[];S.phaseA=null;log(`店員が「直らないレーン」として報告 → このレーンは使わない（報告者：店舗スタッフ、理由：重さが記録と合わない）`,'err',L(id));flash('報告しました。このレーンは使いません');say('報告しました');if(S.blocked&&!allErrs().length)S.blocked=false},
+  scan(s){toPhaseB();S.hand.kase={sku:s,scanned:true};S.hand.sel='case';S.scanned=s;S.focus={t:'B',sku:s};
+    const ln=targetLane(s),t=openRestock(s);log(`${nm(s)}をスキャンした${SKU[s].noDS?'（売場に未登録。補充は止めず帯で知らせる）':''}`);
+    say(ln?`${sn(s)}は、${Lv(ln)}へ。${t?`あと${left(t)}本です`:''}${SKU[s].noDS?'売場の登録は店舗側で行います':''}`:`${sn(s)}を置けるレーンがありません`)},
+  grab(s){S.hand.kase={sku:s,scanned:false};S.hand.sel='case';simMsg(`${sn(s)}のケースから、スキャンせずに取り出す（システムは気づいていない）`)},
+  sel(v){S.hand.sel=v},
+  take(v){const [id,uid]=v.split('|'),l=S.lanes[id],i=l.act.findIndex(b=>b.uid===uid);if(i<0)return;const [b]=l.act.splice(i,1);S.hand.carry.push({...b,from:id});if(!S.hand.sel)S.hand.sel=b.uid;onRemove(l,b.sku)},
+  place(id){
+    const l=S.lanes[id],h=S.hand;if(l.act.length>=CAP[l.z]){simMsg('このレーンは満杯');return}
+    let sku;
+    if(h.sel==='case'&&h.kase){sku=h.kase.sku;l.act.unshift({uid:nid('b'),sku})}
+    else{const i=h.carry.findIndex(b=>b.uid===h.sel);if(i<0)return;const [b]=h.carry.splice(i,1);sku=b.sku;l.act.unshift({uid:b.uid,sku});h.sel=h.kase?'case':(h.carry.at(-1)?.uid||null)}
+    onAdd(l,sku);
+  },
+  leave(){if(!inSession()){S.inside=false;return}if(S.phase==='exit')complete();else pause('left')},
+  rec(){S.showRec=!S.showRec},
+  showall(){SHOWALL=!SHOWALL},
+  locview(v){LOCVIEW=v},
+  voice(){S.voice=!S.voice;if(!S.voice)try{speechSynthesis.cancel()}catch(e){};simMsg(S.voice?'音声で案内します（ブラウザの読み上げ）':'音声を止めました')},
+  reset(){init();try{speechSynthesis.cancel()}catch(e){}},
+  scen(id){runScen(id)},
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t||t.disabled)return;
+  const f=act[t.dataset.a];if(!f)return;
+  f(t.dataset.v);render();
+});
+setInterval(()=>{const el=document.getElementById('tm');if(el&&inSession())el.textContent=elapsed()},1000);
+
+/* ---------- シナリオ ---------- */
+function takeSku(lane,sku,back){const a=S.lanes[lane].act;const b=back?a.slice().reverse().find(b=>b.sku===sku):a.find(b=>b.sku===sku);act.take(`${lane}|${b.uid}`)}
+function brokenLane(){const l=S.lanes['5-8'];l.offset=180;l.errs=[{type:'match',z:0,t:++N}]}
+const SCEN=[
+  {g:'rs',id:'i1',name:'補充',desc:'<b>「いれる」→ コーラをスキャンして4段目・2レーンに2本置いた。</b>アプリがロボットを止めてから始まる。音声は「コーラ、あと4本」と飲料名つき。',run(){act.startRS();act.scan('cola');act.place('4-2');act.place('4-2')}},
+  {g:'rs',id:'i2',name:'スキャン前に置いた',desc:'<b>最初の1本をスキャンせずに置いた。</b>その場でレーン名つきの音声と大きな画面で知らせる（Phase A）。右の実棚で4段目・2レーンの手前（いちばん下）の1本を押して取り出すと消える。',run(){act.startRS();act.grab('cola');act.place('4-2')}},
+  {g:'rs',id:'i3',name:'エラーのまま次へ',desc:'<b>スキャンせずに置いたまま、直さずに次の緑茶をスキャンした。</b>エラーは上部の赤い帯に残る（Phase B）。帯を押すと直し方が出る。',run(){act.startRS();act.grab('cola');act.place('4-2');act.scan('gtea')}},
+  {g:'rs',id:'i4',name:'サイズ違反',desc:'<b>水 2Lを500mlクラスの4段目・2レーンに置いた。</b>サイズは重さで分かるので、その場で知らせる。',run(){act.startRS();act.scan('water');act.place('4-2')}},
+  {g:'rs',id:'i11',name:'エラーが3件',desc:'<b>スキャンせずに4段目・2レーンに置き、水 2Lを3段目・5レーンに置き、4段目・3レーンからコーラを1本取った。</b>画面の上に「エラー 3件」と番号つきのタブが出て、後ろに赤いカードが重なる。右の縮図の赤いレーンにも同じ番号が出て、タブか番号を押すと切り替わる。1件直すと「残り2件」と伝える。',run(){act.startRS();act.grab('cola');act.place('4-2');act.scan('water');act.place('3-5');takeSku('4-3','cola')}},
+  {g:'rs',id:'i5',name:'取り出した',desc:'<b>補充中に4段目・3レーンからコーラを1本取った。</b>「元の場所に戻してください」と知らせる。手元の1本を選んで4段目・3レーンに置くと消える。',run(){act.startRS();act.scan('cola');act.place('4-2');takeSku('4-3','cola')}},
+  {g:'rs',id:'i6',name:'売場に未登録',desc:'<b>売場の陳列棚に登録されていない炭酸水をスキャンした。</b>行き止まりにせず、補充は続けられる。登録は店舗側で、と帯で伝えるだけ。',run(){act.startRS();act.scan('soda')}},
+  {g:'rs',id:'i7',name:'直らないレーン',desc:'<b>5段目・8レーンに固定的な余剰重量（+180g）がある状態で「いれる」を押した。</b>準備の画面でエラーのあるレーンを見せ、止めずに始める。帯から直し方を開くと、「直らないレーンとして報告し、使わない」を選べる。',run(){brokenLane();act.startRS();act.focusErr(`5-8|${S.lanes['5-8'].errs[0].t}`)}},
+  {g:'rs',id:'i8',name:'持ち替えた',desc:'<b>コーラをスキャンして置いたあと、緑茶のケースからスキャンせずに1本取り、同じレーンに置いた。</b>同じ500mlクラスなのでコーラとして記録され、何も言われない。<b>今の仕組みでは気づけない</b>（記録と実棚のずれが1レーンになる）。',run(){act.startRS();act.scan('cola');act.place('4-2');act.grab('gtea');act.place('4-2');S.showRec=true}},
+  {g:'rs',id:'i9',name:'中断してホームへ',desc:'<b>補充の途中で「ホームへ」を押し、確認で中断した。</b>ホームに「中断中の補充があります」と出る。「再開する」を押すまで自動では始まらない。',run(){act.startRS();act.scan('cola');act.place('4-2');act.home();act.pause()}},
+  {g:'rs',id:'i10',name:'完了して出る',desc:'<b>コーラを6本入れて「完了」を押した。</b>中で押してエラーがなければ「出てください」。下の「ウォークインから出る」を押すと完了し、ロボットが動き出す。',run(){act.startRS();act.scan('cola');for(let i=0;i<6;i++)act.place('4-2');act.finish()}},
+  {g:'mr',id:'d1',name:'とりだす',desc:'<b>「とりだす」→ 一覧から「緑茶（古い在庫）」を選び、4段目・4レーンの手前から1本取った。</b>どこから・何を・何本を出し、「手前から取ってください」と案内する。',run(){act.startMR();act.fm('m1');takeSku('4-4','gtea')}},
+  {g:'mr',id:'d2',name:'戻した',desc:'<b>4段目・4レーンから1本取り、同じレーンに戻した。</b>同じレーン・同じサイズなので「戻した」とみなす。今はエラーになる動き。',run(){act.startMR();act.fm('m1');takeSku('4-4','gtea');act.sel(S.hand.carry[0].uid);act.place('4-4')}},
+  {g:'mr',id:'d3',name:'奥から取った',desc:'<b>「紅茶（ブロックの原因）」の3段目・3レーンで、手前の紅茶ではなく奥の緑茶を取った。</b>記録は手前の紅茶が出たことになり、何も言われない。<b>今の仕組みでは気づけない</b>。',run(){act.startMR();act.fm('m2');takeSku('3-3','gtea',true);S.showRec=true}},
+  {g:'mr',id:'d4',name:'別のレーンに置いた',desc:'<b>4段目・4レーンから取った1本を、隣の4段目・5レーンに置いた。</b>とりだし中は、取ったレーン以外に置くとエラー。',run(){act.startMR();act.fm('m1');takeSku('4-4','gtea');act.sel(S.hand.carry[0].uid);act.place('4-5')}},
+  {g:'mr',id:'d5',name:'直らないレーンで完了できない',desc:'<b>5段目・8レーンが直らない状態で、緑茶を2本出して「完了」を押した。</b>完了できない理由を一覧で見せる。項目を押すと、報告して使わない道がある。',run(){brokenLane();act.startMR();act.fm('m1');takeSku('4-4','gtea');takeSku('4-4','gtea');act.finish()}},
+  {g:'mr',id:'d6',name:'準備中',desc:'<b>「だす」を押したあと、サーバーがロボットを止めている途中。</b>今は「再開」と表示されて分かりにくい状態。ホームでは「準備中・押す必要はありません」と出す。',run(){S.mr='preparing';S.robot='stopped'}},
+  {g:'mr',id:'d7',name:'完了して出る',desc:'<b>緑茶を2本出して「完了」を押した。</b>中で押してエラーがなければ「出てください」。下の「ウォークインから出る」を押すと完了する。',run(){act.startMR();act.fm('m1');takeSku('4-4','gtea');takeSku('4-4','gtea');act.finish()}},
+];
+function runScen(id){INSTANT=true;try{init();sceneReset();SCEN.find(c=>c.id===id).run();S.scen=id}finally{INSTANT=false}}
+
+const SCENE_TAP=new Set(['startRS','startMR','resume','fr','fm','back','home','cancel','pause','finish','later','focusErr','report','showall']);
+const sceneCartStart=(n,v)=>n==='startRS'||(n==='resume'&&v==='rs');
+const sceneHasErr=()=>allErrs().length>0;
+const sceneRobotStopped=()=>S.robot!=='running';
+/* ページ側で SCENE_TAP / sceneCartStart / sceneHasErr / sceneRobotStopped を先に定義する */
+/* ---------- ウォークインの見取り図（操作に合わせてスタッフが動く） ----------
+   実棚・ケース・画面を操作すると、スタッフがその場所まで歩いて作業する。
+   ケースは台車に載せ、作業するレーンのそばまで押していく。
+   画面は在庫棚には付けられない（棚が動く）ので、ウォークインの壁（入口の下、左の壁）に掛ける想定（仮）。
+   人は真上から見てロボットと同じくらいの幅（2人並ぶと在庫棚1台分）。 */
+const G={ss:{x0:594,x1:1030,y:463},aisleY:360,entrance:{x:110,y:380},out:{x:-60,y:380},gate:{x:520,y:360}};
+const LW=(G.ss.x1-G.ss.x0)/10, laneX=c=>G.ss.x0+(c-0.5)*LW, colOf=x=>(x-G.ss.x0)/LW+0.5;
+const DP={x:46,y:600}, VIEW_DEG=60, VIEW_DIST=1300, PR=96;
+let P, MV=null, INSTANT=false;
+function sceneReset(){P={x:G.entrance.x,y:G.entrance.y,at:'entrance',face:'right',pose:'stand',lane:null,pushing:false,cart:null}}
+function spot(to){
+  if(to==='display')return {x:DP.x+PR+40,y:DP.y,at:'display',face:'wall',pose:'stand'};
+  if(to==='out')return {x:G.out.x,y:G.out.y,at:'out',face:'left',pose:'stand'};
+  if(to==='cart'){const c=P.cart;return {x:c.x+(c.x>P.x?-(PR+70):PR+70),y:c.y,at:P.at==='display'?'display':'lane',face:P.at==='display'?'wall':'shelf',pose:'stand',lane:P.lane}}
+  const [r,c]=to.split('-').map(Number);
+  return {x:laneX(c),y:G.aisleY,at:'lane',face:'shelf',pose:r===6?'reach':r<=2?'crouch':'stand',lane:to};
+}
+function route(a,b){const inA=p=>p.y<=G.aisleY+5&&p.x>=G.ss.x0-10;return inA(a)!==inA(b)?[G.gate,b]:[b]}
+function goTo(to,push=false){
+  if(!P)return;
+  const tg=spot(to);
+  if(push&&P.cart)P.pushing=true;
+  const done=()=>{Object.assign(P,{at:tg.at,face:tg.face,pose:tg.pose,lane:tg.lane||null,pushing:false});sceneDraw()};
+  if(INSTANT){P.x=tg.x;P.y=tg.y;if(P.pushing)P.cart={...P.cart,x:tg.x+(tg.at==='display'?PR+110:-(PR+110)),y:tg.y};done();return}
+  if(MV)cancelAnimationFrame(MV.raf);
+  const pts=route(P,tg);let px=P.x,py=P.y;const segs=[];let tot=0;
+  for(const q of pts){const d=Math.hypot(q.x-px,q.y-py);segs.push({x0:px,y0:py,x1:q.x,y1:q.y,d});tot+=d;px=q.x;py=q.y}
+  const t0=performance.now(), dur=Math.min(1400,Math.max(150,tot/0.9));
+  if(!tot){done();return}
+  MV={raf:0};
+  const f=now=>{
+    const k=Math.min(1,(now-t0)/dur);let s=k*tot;
+    for(const g of segs){if(s<=g.d||g===segs.at(-1)){const u=g.d?Math.min(1,s/g.d):1;P.x=g.x0+(g.x1-g.x0)*u;P.y=g.y0+(g.y1-g.y0)*u;P.face=g.x1<g.x0?'left':'right';if(P.pushing&&P.cart){P.cart.x=P.x+(P.face==='left'?-(PR+110):PR+110);P.cart.y=P.y}break}s-=g.d}
+    P.pose='stand';P.at='walk';sceneDraw();
+    if(k<1)MV.raf=requestAnimationFrame(f);else{MV=null;done()}
+  };
+  MV.raf=requestAnimationFrame(f);
+}
+const TAP=SCENE_TAP;
+function moveFor(name,v,preSel){
+  if(!P)return;
+  if(TAP.has(name)){
+    const rsStart=sceneCartStart(name,v);
+    if(rsStart&&!P.cart)P.cart={x:G.entrance.x+80,y:G.entrance.y,cases:S.restock.map(t=>t.sku)};
+    goTo('display',rsStart);return;
+  }
+  if(name==='scan'||name==='grab'){
+    if(!P.cart)P.cart={x:P.x+70,y:G.aisleY,cases:[]};
+    if(!P.cart.cases.includes(v))P.cart.cases.push(v);
+    goTo('cart');return;
+  }
+  if(name==='place'){
+    const fromCase=preSel==='case';
+    const far=P.cart&&Math.abs(colOf(P.cart.x)-(+v.split('-')[1]))>2;
+    goTo(v,fromCase&&far);return;
+  }
+  if(name==='take'){goTo(v.split('|')[0]);return}
+  if(name==='leave'){goTo('out');return}
+}
+function faceVec(){if(P.face==='wall'){const d=Math.hypot(DP.x-P.x,DP.y-P.y)||1;return [(DP.x-P.x)/d,(DP.y-P.y)/d]}return {shelf:[0,1],left:[-1,0],right:[1,0]}[P.face]||[1,0]}
+function toDisp(){const dx=DP.x-P.x,dy=DP.y-P.y,d=Math.hypot(dx,dy)||1,[fx,fy]=faceVec();return {d,deg:Math.acos(Math.max(-1,Math.min(1,(dx*fx+dy*fy)/d)))*180/Math.PI}}
+function staffVisible(){if(!(P.at==='lane'||P.at==='display'||P.at==='walk'))return false;const t=toDisp();return t.deg<=VIEW_DEG&&t.d<=VIEW_DIST}
+function mapSVG(){
+  const ds=[[45,300],[310,565],[576,832],[868,1123],[1133,1390],[1430,1685],[1695,1950]];
+  const e=sceneHasErr(), fill=e?'var(--err)':'var(--acc)';
+  const robot=sceneRobotStopped()?'停止中':'陳列中';
+  let s=`<rect x="16" y="18" width="1968" height="724" fill="var(--wall)"/><rect x="38" y="20" width="1924" height="700" fill="var(--floor)"/>
+    <rect x="16" y="287" width="24" height="186" fill="var(--floor)"/><text x="30" y="380" font-size="24" fill="var(--ink-3)" text-anchor="middle" transform="rotate(90 30 380)">入口</text>`;
+  ds.forEach(([a,b],i)=>{s+=`<rect x="${a}" y="22" width="${b-a}" height="193" fill="var(--ds)" stroke="var(--line)"/><text x="${(a+b)/2}" y="128" font-size="32" font-weight="700" fill="var(--ds-ink)" text-anchor="middle">DS${i+1}</text>`});
+  s+=`<rect x="607" y="280" width="1275" height="120" fill="var(--fill)"/><rect x="1645" y="273" width="163" height="134" fill="var(--ink-3)"/>
+    <text x="1726" y="350" font-size="26" font-weight="700" fill="var(--page)" text-anchor="middle">ロボット</text><text x="1726" y="444" font-size="24" fill="var(--ink-2)" text-anchor="middle">${robot}</text>`;
+  [[594,1030,'SS1'],[1030,1467,'SS2'],[1467,1905,'SS3']].forEach(([a,b,n])=>{s+=`<rect x="${a}" y="463" width="${b-a}" height="255" fill="var(--ss)" stroke="var(--line)"/><text x="${(a+b)/2}" y="${n==='SS1'?690:610}" font-size="32" font-weight="700" fill="var(--ss-ink)" text-anchor="middle">${n}</text>`});
+  for(let c=1;c<=10;c++)s+=`${c<10?`<line x1="${G.ss.x0+c*LW}" y1="463" x2="${G.ss.x0+c*LW}" y2="495" stroke="var(--line)" stroke-width="2"/>`:''}<text x="${laneX(c)}" y="526" font-size="18" fill="var(--ss-ink)" text-anchor="middle">${c}</text>`;
+  if(P.lane&&P.at!=='walk'){const c=+P.lane.split('-')[1];s+=`<rect x="${G.ss.x0+(c-1)*LW}" y="463" width="${LW}" height="36" fill="var(--acc)" opacity=".35"/>`}
+  s+=`<rect x="${DP.x-8}" y="${DP.y-40}" width="16" height="80" rx="3" fill="${fill}"/><text x="${DP.x+22}" y="${DP.y+68}" font-size="20" fill="var(--ink-2)">画面（壁掛け・仮）</text>`;
+  if(P.cart){const c=P.cart;s+=`<rect x="${c.x-90}" y="${c.y-62}" width="180" height="124" rx="10" fill="var(--page)" stroke="var(--ink-3)" stroke-width="4"/>`+c.cases.slice(0,3).map((k,i)=>`<rect x="${c.x-78+i*54}" y="${c.y-48}" width="48" height="96" rx="5" fill="${SKU[k].c}"/>`).join('')+`<text x="${c.x}" y="${c.y-74}" font-size="20" fill="var(--ink-3)" text-anchor="middle">台車</text>`}
+  if(P.at!=='out'){
+    const vis=staffVisible(), [fx,fy]=faceVec(), a=Math.atan2(fy,fx), r=PR, n=S.hand.carry.length;
+    s+=`<line x1="${P.x}" y1="${P.y}" x2="${DP.x}" y2="${DP.y}" stroke="${vis?'var(--acc)':'var(--ink-3)'}" stroke-width="3" stroke-dasharray="${vis?'0':'8 10'}" opacity=".7"/>
+      <path d="M${P.x} ${P.y} L${P.x+Math.cos(a-1.05)*420} ${P.y+Math.sin(a-1.05)*420} A420 420 0 0 1 ${P.x+Math.cos(a+1.05)*420} ${P.y+Math.sin(a+1.05)*420} Z" fill="var(--staff)" opacity=".08"/>
+      <ellipse cx="${P.x}" cy="${P.y}" rx="${r}" ry="${r*0.62}" transform="rotate(${a*180/Math.PI+90} ${P.x} ${P.y})" fill="var(--staff)" opacity=".85"/><circle cx="${P.x+Math.cos(a)*r*0.15}" cy="${P.y+Math.sin(a)*r*0.15}" r="${r*0.38}" fill="var(--staff)"/><circle cx="${P.x+Math.cos(a)*r*0.62}" cy="${P.y+Math.sin(a)*r*0.62}" r="9" fill="var(--page)"/>
+      ${n?`<text x="${P.x+r+8}" y="${P.y-r*0.5}" font-size="28" font-weight="700" fill="var(--staff)">${n}本</text>`:''}`;
+  }
+  return s;
+}
+function stateLine(){
+  const where=P.at==='out'?'ウォークインの外':P.at==='entrance'?'入口':P.at==='walk'?(P.pushing?'台車を押して移動中':'移動中'):P.at==='display'?'棚の画面の前':`${L(P.lane)}の前`;
+  const pose={reach:'手を伸ばして',crouch:'しゃがんで',stand:'立って'}[P.pose];
+  const n=S.hand.carry.length, hands=P.pushing?'両手で台車':n>=2?`飲料${n}本（両手がふさがっている）`:n===1?'飲料1本（片手）':'空いている';
+  const td=toDisp(), vis=P.at==='out'||P.at==='entrance'?'—':staffVisible()?'見えている':td.d<=VIEW_DIST?'見えていない（振り返れば見える）':'見えていない（画面から遠い）';
+  return `<span><b>スタッフ</b>${where}${P.at==='lane'?`（${pose}作業）`:''}</span><span><b>手</b>${hands}</span><span><b>画面</b>${vis}</span>`;
+}
+function figEl(){
+  if(!P||!(P.at==='lane'||P.at==='display'||P.at==='walk')||P.y>G.aisleY+5||P.x<G.ss.x0-30)return '';
+  const col=Math.max(0.6,Math.min(10.4,colOf(P.x))), h=P.pose==='crouch'?52:92, up=P.pose==='reach', n=S.hand.carry.length;
+  // 実寸に合わせる：身長は棚（180cm）の約92%、肩から腕までの幅は棚の幅の半分（2人並ぶと在庫棚1台分）。
+  // 実棚パネルの縦横比は実物と違うので、人もパネルと同じ比率で引き伸ばす
+  return `<div class="pfig" id="pfig" style="left:calc(22px + (100% - 22px) * ${(col-0.5)/10});height:${h}%;width:calc((100% - 22px) * .75)"><svg viewBox="0 0 60 150" preserveAspectRatio="none" aria-hidden="true">
+    <g fill="var(--staff)" stroke="var(--staff)" stroke-width="2" stroke-linecap="round"><circle cx="30" cy="16" r="12"/><rect x="18" y="31" width="24" height="56" rx="10"/>
+    <rect x="20" y="86" width="9" height="60" rx="4"/><rect x="31" y="86" width="9" height="60" rx="4"/>
+    ${up?'<line x1="40" y1="38" x2="52" y2="2" stroke-width="7"/>':'<line x1="40" y1="40" x2="50" y2="78" stroke-width="7"/>'}<line x1="20" y1="40" x2="10" y2="78" stroke-width="7"/></g>
+    ${n?`<rect x="${up?48:46}" y="${up?0:74}" width="9" height="20" rx="3" fill="var(--ink-2)"/>`:''}${n>1?'<rect x="4" y="74" width="9" height="20" rx="3" fill="var(--ink-2)"/>':''}</svg></div>`;
+}
+function sceneDraw(){
+  const m=document.getElementById('map'); if(!m||!P)return;
+  m.innerHTML=mapSVG();
+  document.getElementById('mapst').innerHTML=stateLine();
+  const ps=document.querySelector('.pshelf'); if(ps){const old=document.getElementById('pfig');const html=figEl();if(old)old.remove();if(html)ps.insertAdjacentHTML('beforeend',html)}
+}
+// 操作（act）をすべて包んで、スタッフの動きに変える
+for(const k of Object.keys(act)){const f=act[k];act[k]=function(v){const sel=S.hand.sel;const r=f(v);moveFor(k,v,sel);return r}}
+const _init=init; init=function(){_init();sceneReset()};
+
+
+init(); render();
+</script>
+
+</body></html>

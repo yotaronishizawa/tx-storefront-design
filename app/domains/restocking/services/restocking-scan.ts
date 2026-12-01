@@ -135,13 +135,8 @@ export async function processRestockingScan({
       const { audio, code: supportCode, name } = describeRestockingError(error)
       void onAudio(audio)
       onAlert({ code: supportCode, error: name, kind: "refused" })
-      showToast(
-        "error",
-        translate("restockingSkuApplyFailed", {
-          error: supportCode,
-          sku: scannedSku.label,
-        })
-      )
+      // The dialog says it; a toast as well is the same thing twice (Yotaro 2026-11-24).
+      Toast.notify.dismiss(toastId)
     }
 
     showToast("info", scannedDrinkMessage(scannedSku, code))
@@ -161,10 +156,7 @@ export async function processRestockingScan({
       onAlert(
         misread ? { kind: "invalid-scan" } : { code, kind: "not-in-system" }
       )
-      showToast(
-        "error",
-        translate("restockingScanSkuNotFound", { code: code || "-" })
-      )
+      Toast.notify.dismiss(toastId)
       return false
     }
 

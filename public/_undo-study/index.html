@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>補充の取り消し study</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;color:#171717;background:#f4f4f4;width:1180px;height:820px;overflow:hidden}
+.top{height:64px;background:#fff;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;padding:0 16px;gap:12px;font-weight:700;font-size:18px}
+.chip{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#f1f1f1;font-size:18px}
+.chip.y{background:#f5c33b}
+.main{display:grid;grid-template-columns:190px 1fr;height:756px}
+.left{background:#fff;border-right:2px solid #e5e5e5;display:flex;flex-direction:column}
+.left h2{font-size:22px;padding:22px 16px 12px}
+.toprow{display:flex;align-items:center;gap:8px;padding:6px 12px 14px;border-bottom:2px solid #e5e5e5}
+.row{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid #e5e5e5;cursor:pointer}
+.row.sel{background:#ececec;box-shadow:inset 5px 0 0 #171717}
+.thumb{display:flex;align-items:flex-end;justify-content:center;width:32px;height:56px;flex-shrink:0}
+.thumb img{width:32px;object-fit:contain;object-position:bottom;mix-blend-mode:multiply}
+.lbl{font-size:18px;font-weight:700;white-space:nowrap}
+.time{font-size:16px;color:#b0b0b0;font-weight:500}
+.num{margin-left:auto;font-size:22px;font-weight:700}
+.foot{margin-top:auto;border-top:1px solid #e5e5e5;padding:24px 16px}
+.btn{display:flex;align-items:center;justify-content:center;height:60px;border-radius:8px;font-size:20px;font-weight:700;border:2px solid #171717;background:#fff}
+.btn.p{background:#f5c33b;border-color:#f5c33b}
+.right{padding:24px 28px;display:flex;flex-direction:column;gap:16px;min-height:0}
+.head{display:flex;align-items:center;gap:16px}
+.box{width:84px;height:84px;border:2px solid #e5e5e5;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center}
+.box img{height:72px;mix-blend-mode:multiply}
+.title{font-size:30px;font-weight:800;line-height:1.25}
+.sub{font-size:20px;font-weight:500;margin-top:4px}
+.maprow{display:flex;align-items:flex-end;justify-content:space-between}
+.tabs{display:flex;align-items:flex-end;gap:10px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.cab{width:72px;height:80px;border:2px solid #c7c7c7;background:#fff;display:flex;flex-direction:column}
+.cab>div{flex:1;display:flex;gap:1px;padding:1px}
+.cab>div+div{border-top:2px solid #c7c7c7}
+.cab>div span{flex:1}
+.tab.on .cab{border:3px solid #171717}
+.tab.on .cab>div+div{border-top-color:#171717}
+.tab .no{font-size:18px;font-weight:700;color:#8a8a8a}
+.tab.on .no{color:#171717}
+.tabline{height:5px;width:72px;background:transparent;border-radius:2px}
+.tab.on .tabline{background:#171717}
+.mark{background:#171717}
+.blinkmark{animation:blink 1s steps(1) infinite}
+.robot{display:flex;align-items:center;gap:8px;border:2px solid #171717;border-radius:8px;padding:10px 16px;font-size:18px;font-weight:700;background:#fff}
+.shelf{display:flex;min-height:0;flex:1}
+.post{background:#171717;border-radius:3px 0 0 3px;display:flex;flex-direction:column;padding:4px 0}
+.post span{width:30px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#8a8a8a;font-size:18px;height:22px;line-height:1}
+.post span+span{border-top:3px solid #171717}
+.post span.on{flex:1;color:#fff;font-size:24px;height:auto}
+.grid{flex:1;display:flex;flex-direction:column;border:4px solid #171717;border-left:0;border-radius:0 3px 3px 0;background:#f1f1f1;min-width:0}
+.band{height:22px;background:#fafafa}
+.grid>div+div{border-top:3px solid #171717}
+.lanes{flex:1;display:flex;gap:3px;padding:4px 4px 0}
+.lane{flex:1;display:flex;align-items:flex-end;justify-content:center;border-radius:3px;min-width:0;position:relative}
+.lane img{max-width:100%;object-fit:contain;object-position:bottom;mix-blend-mode:multiply}
+.lane.cand{outline:4px solid #171717;outline-offset:-2px;animation:blink 1s steps(1) infinite}
+.lane.pick{outline:4px solid #171717;outline-offset:-2px;background:#e2e2e2}
+.lane.dim img{opacity:.35}
+.lane.err{outline:4px solid #e5484d!important;outline-offset:-2px;background:#fde8e8!important;animation:none!important}
+@keyframes blink{50%{outline-color:transparent;background:transparent}}
+.blinkmark{animation:bm 1s steps(1) infinite}
+@keyframes bm{50%{background:transparent}}
+.side{height:190px;flex-shrink:0;border:3px solid #171717;border-radius:10px;background:#fff;display:flex;align-items:stretch;padding:14px 18px 12px;gap:18px;position:relative}
+.side .acts{display:flex;flex-direction:column;gap:10px;justify-content:center}.side .acts .btn{padding:0 24px;white-space:nowrap}.side .n{font-size:20px;font-weight:700;align-self:center;white-space:nowrap}
+.track{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0}
+.bottles{display:flex;align-items:flex-end;gap:10px;height:124px;padding:0 6px;border-bottom:8px solid #8a8a8a}
+.b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;cursor:pointer;border-radius:6px;padding:4px 4px 0}
+.b img{height:100px;mix-blend-mode:multiply}
+.b.old img{opacity:.3}
+.b.new{outline:2px dashed #8a8a8a;outline-offset:0}
+.b.sel{outline:4px solid #171717;background:#ececec}
+.b .ck{position:absolute;top:-12px;right:-12px;width:30px;height:30px;border-radius:50%;background:#171717;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.ends{display:flex;justify-content:space-between;font-size:18px;font-weight:700}
+.arrow{font-size:30px;font-weight:800}
+.act{display:flex;gap:12px;justify-content:flex-end;align-items:center}
+.act .btn{padding:0 28px}
+.out{animation:out 1.6s ease-in-out infinite}
+@keyframes out{0%{transform:translateX(0);opacity:1}60%{transform:translateX(70px);opacity:0}100%{transform:translateX(70px);opacity:0}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span>▥ ホーム</span>
+  <span class="chip">接続済み</span><span class="chip y">反応しない時</span>
+  <span style="margin-left:auto" class="chip">停止中</span><span class="chip">使い方</span><span class="chip">日本語</span>
+</div>
+<div class="main">
+  <aside class="left">
+    <h2>補充の記録</h2>
+    <div class="toprow">
+      <div class="thumb" style="width:56px;height:112px"><img style="width:56px;height:100%" src="/simulator/src/seed/assets/drinks/sports.jpg"></div>
+      <div><div style="font-size:34px;font-weight:800;line-height:1">+2</div><div class="lbl" style="margin-top:6px">補充</div><div class="time">10:45</div></div>
+    </div>
+    <div class="row" data-r="tea"><div class="thumb"><img style="height:52px" src="/simulator/src/seed/assets/drinks/tea.jpg"></div><div><div class="lbl">補充</div><div class="time">10:43</div></div><span class="num">+3</span></div>
+    <div class="row"><div class="thumb"><img style="height:52px" src="/simulator/src/seed/assets/drinks/water.jpg"></div><div><div class="lbl">補充</div><div class="time">10:41</div></div><span class="num">+1</span></div>
+    <div class="row"><div class="thumb"><img style="height:40px" src="/simulator/src/seed/assets/drinks/cola.jpg"></div><div><div class="lbl">補充</div><div class="time">10:40</div></div><span class="num">+2</span></div>
+    <div class="foot"><div class="btn p">完了する</div></div>
+  </aside>
+  <section class="right" id="right"></section>
+</div>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const s=+(new URLSearchParams(location.search).get('s')||1);
+const pick=new URLSearchParams(location.search).get('c')||'1';
+document.querySelector('[data-r=tea]').classList.add('sel');
+// cabinet 1 row 4: lane 6 has tea (wrongly put in a lemon lane). cabinet 2 row 2: lane 3 has tea.
+const row1=['lemon','sports','water','tea','milktea','lemon','sparkling','grape','water','cola','coffee','energy','water','sports','lemon','tea'];
+const row2=['coffee','energy','tea','cola','lemon','grape','water','sparkling','milktea','sports','lemon','coffee','cola','tea','water','energy'];
+const cabs={1:{rows:[5,4,3,2,1],on:4,lane:5,data:row1},2:{rows:[5,4,3,2,1],on:2,lane:2,data:row2}};
+const cab=cabs[pick];
+const tab=(n,has)=>{
+  const c=cabs[n];
+  const rows=[5,4,3,2,1].map(r=>`<div>${Array.from({length:16},(_,i)=>`<span class="${c&&r===c.on&&i===c.lane?(s===1?'mark blinkmark':'mark'):''}"></span>`).join('')}</div>`).join('');
+  return `<div class="tab ${String(n)===pick?'on':''}"><div class="cab">${rows}</div><div class="no">${n}</div><div class="tabline"></div></div>`;
+};
+const door=`<svg width="22" height="60" viewBox="0 0 30 72" fill="none" stroke="#c7c7c7" stroke-width="2.5"><path d="M3 70V3h22v67"/><path d="M3 3l16 7v62L3 70"/></svg>`;
+const map=()=>{
+  const post=cab.rows.map(r=>`<span class="${r===cab.on?'on':''}">${r}</span>`).join('');
+  const grid=cab.rows.map(r=>r===cab.on?`<div class="lanes" style="flex:1">${cab.data.map((d,i)=>{
+      const isT=i===cab.lane;
+      const err=new URLSearchParams(location.search).get('e')==='1';const cls=isT?((s===1?'cand':'pick')+(err?' err':'')):(s>1?'dim':'');
+      return `<div class="lane ${cls}"><img style="height:${['cola','energy','coffee'].includes(d)?62:86}%" src="${D(d)}"></div>`}).join('')}</div>`:`<div class="band"></div>`).join('');
+  return `<div class="shelf"><div class="post">${post}</div><div class="grid">${grid}</div></div>`;
+};
+const head=(t,sub)=>`<div class="head"><div class="box"><img src="${D('tea')}"></div><div><div class="title">${t}</div>${sub?`<div class="sub">${sub}</div>`:''}</div></div>`;
+const tv=new URLSearchParams(location.search).get('t');
+const has={1:1,2:1,3:0};
+const seg=(inner)=>`<div style="display:flex;gap:6px;background:#e6e6e6;padding:5px;border-radius:12px">${[1,2,3].map(n=>{const on=String(n)===pick;return `<div style="display:flex;align-items:center;gap:10px;height:60px;padding:0 18px;border-radius:9px;font-size:20px;font-weight:700;${on?'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)':'color:#6b6b6b'}">${inner(n,on)}${has[n]?`<span style="min-width:30px;height:30px;border-radius:15px;background:${on?'#171717':'#8a8a8a'};color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center">${has[n]}</span>`:''}</div>`}).join('')}</div>`;
+const mini=(n,on)=>`<span style="display:flex;align-items:flex-end;gap:3px"><svg width="12" height="30" viewBox="0 0 30 72" fill="none" stroke="${on?'#171717':'#9a9a9a'}" stroke-width="4"><path d="M3 70V3h22v67"/><path d="M3 3l16 7v62L3 70"/></svg>${[1,2,3].map(k=>`<span style="width:18px;height:30px;border:2px solid ${k===n?(on?'#171717':'#6b6b6b'):'#c2c2c2'};background:${k===n?(on?'#171717':'#6b6b6b'):'#fff'}"></span>`).join('')}</span>`;
+const words={1:'左の棚',2:'真ん中の棚',3:'右の棚'};
+const cnt={1:1,2:2,3:0};
+const doorIcon=`<svg width="56" height="56" viewBox="0 0 24 24" fill="#171717"><path d="M3 21v-2h2V4h9v1h5v14h2v2h-4V7h-3v14H3zm4-2h5V6H7v13zm3-6.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" fill-rule="evenodd"/></svg>`;
+const ctab=n=>{const on=String(n)===pick;return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="position:relative;width:64px;height:84px;border-radius:8px;background:${on?'#525252':'#d4d4d4'};display:flex;align-items:center;justify-content:center">${cnt[n]?`<span style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:#171717;border:3px solid #f4f4f4"></span>`:''}</div><div style="width:68px;height:6px;border-radius:3px;background:${on?'#171717':'transparent'}"></div></div>`};
+const tabsC=`<div class="maprow"><div style="display:flex;align-items:flex-start;gap:12px">${doorIcon}${ctab(1)}${ctab(2)}${ctab(3)}</div><div class="robot">⇅ ロボットを上下に動かす</div></div>`;
+const tabs=tv!=='a'&&tv!=='b'&&tv!=='old'?tabsC:tv==='a'?`<div class="maprow">${seg((n)=>words[n])}<div class="robot">⇅ ロボットを上下に動かす</div></div>`
+ :tv==='b'?`<div class="maprow">${seg((n,on)=>mini(n,on))}<div class="robot">⇅ ロボットを上下に動かす</div></div>`
+ :`<div class="maprow"><div class="tabs">${door}${tab(1)}${tab(2)}${tab(3)}</div><div class="robot">⇅ ロボットを上下に動かす</div></div>`;
+// lane contents front -> back. old lemons at the front, this visit's teas behind them.
+const lane=(mode)=>{
+  const items=[['lemon','old'],['lemon','old'],['lemon','old'],['tea','new'],['tea','new']];
+  const sel=mode==='sel'||mode==='out';
+  const bs=items.map(([d,k],i)=>{
+    const isSel=sel&&k==='new';
+    return `<div class="b ${k} ${isSel?'sel':''} ${mode==='out'&&isSel?'out':''}"><img src="${D(d)}">${isSel&&mode==='sel'?'<span class="ck">✓</span>':''}</div>`}).join('');
+  return `<div class="side">${mode==='out'?'':'<div class="n">5本</div>'}<div class="track"><div class="bottles">${bs}${mode==='out'?'<div class="arrow" style="margin-left:auto;align-self:center">→</div>':''}</div><div class="ends"><span>手前</span><span>奥</span></div></div><div class="acts">${mode==='sel'?'<div class="btn p">2本を取り消す</div>':''}<div class="btn">やめる</div></div></div>`;
+};
+const R=document.getElementById('right');
+if(s===1){
+  R.innerHTML=head('この飲料を入れたレーン','10:43 に入れた 3本')+tabs+map()+`<div class="act"><div class="btn">やめる</div></div>`;
+}else if(s===2){
+  R.innerHTML=head('抜く飲料をえらんでください','')+tabs+map()+lane('sel');
+}else{
+  R.innerHTML=head('奥から 2本 抜いてください','')+tabs+map()+lane('out');
+}
+</script>
+</body>
+</html>

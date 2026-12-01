@@ -27,7 +27,7 @@ export function SupportContact({
       {variant === "strip" && (
         <Phone aria-hidden="true" className="size-5 shrink-0 text-info" />
       )}
-      <span className={cn("text-base", variant === "strip" && "flex-1")}>
+      <span className={cn("text-lg", variant === "strip" && "flex-1")}>
         {message}
       </span>
       <span className="text-xl font-bold text-info">

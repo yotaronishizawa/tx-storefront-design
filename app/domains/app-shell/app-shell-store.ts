@@ -30,6 +30,7 @@ export type DialogKind =
   | "scanner-recovery"
   | "scanner-help"
   | "robot-power"
+  | "curtain"
   | "teleoperation-layout-block"
   | "video-tutorial"
 

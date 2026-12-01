@@ -26,6 +26,15 @@ export type RobotArmControlProps = {
   onMove: (target: RobotArmTarget) => void
   /** The trigger's size: "lg" on design-system screens, "sm" where v1 is kept. */
   size?: Button.Props["size"]
+  /** The trigger's label, when the standard one does not fit. */
+  label?: string
+  /**
+   * "row": a tappable row, not a button, so it reads apart from the
+   * screen's main button beside it (Yotaro 2026-11-27, restocking's left
+   * panel): the control frame, the icon bare, the label on two lines.
+   */
+  trigger?: "button" | "row"
+  className?: string
 }
 
 /**
@@ -41,6 +50,9 @@ export function RobotArmControl({
   enabled,
   onMove,
   size = "sm",
+  label,
+  trigger = "button",
+  className,
 }: RobotArmControlProps) {
   const { t } = useTranslation("app")
   const { shown, targets, arrow, sliding, setSliding } = useRobotArmView(
@@ -52,14 +64,32 @@ export function RobotArmControl({
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger
         render={
-          <Button
-            icon={<ArrowUpDown />}
-            size={size}
-            type="button"
-            variant="secondary"
-          >
-            {t("workflow.robotArm.open")}
-          </Button>
+          trigger === "row" ? (
+            <Button
+              className={cn(
+                "flex min-h-15 w-full items-center justify-start gap-1.5 rounded-lg border-2 border-control bg-default px-1.5 py-1.5 text-left text-lg/tight font-bold text-primary active:bg-subtle",
+                className
+              )}
+              size="unstyled"
+              type="button"
+              variant="unstyled"
+            >
+              <ArrowUpDown className="size-6 shrink-0" />
+              <span className="whitespace-pre">
+                {label ?? t("workflow.robotArm.openRow")}
+              </span>
+            </Button>
+          ) : (
+            <Button
+              className={className}
+              icon={<ArrowUpDown />}
+              size={size}
+              type="button"
+              variant="secondary"
+            >
+              {label ?? t("workflow.robotArm.open")}
+            </Button>
+          )
         }
       />
       <Popover.Popup

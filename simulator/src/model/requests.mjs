@@ -147,11 +147,18 @@ export function setRequestStatus(request, status, agentId = "") {
 }
 
 /**
+ * Set once per start of the simulator, so IDs never repeat across restarts:
+ * the app keeps a restock's scans by its ID in the browser, and a repeated ID
+ * brought back the last run's scan as this restock's (Yotaro 2026-11-19).
+ */
+const RUN = Date.now().toString(36).slice(-4).toUpperCase()
+
+/**
  * The next ID in a per-prefix sequence.
- * @example nextRequestId("SIM-RESTOCK") // "SIM-RESTOCK-001" on a fresh state
+ * @example nextRequestId("SIM-RESTOCK") // "SIM-RESTOCK-K3QZ-001" on a fresh state
  */
 export function nextRequestId(prefix) {
   const sequence = state.requestSequences[prefix] ?? 1
   state.requestSequences[prefix] = sequence + 1
-  return `${prefix}-${String(sequence).padStart(3, "0")}`
+  return `${prefix}-${RUN}-${String(sequence).padStart(3, "0")}`
 }

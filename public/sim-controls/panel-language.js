@@ -24,7 +24,7 @@
     'Reactでスキャン受付と商品を確認し、次に下でレーンを選んで「1本追加」を押してください。同じ商品を続けて入れるときは、追加だけを繰り返せます。': 'Check the accepted product in React, select a lane below, and press Add one unit. Repeat additions when restocking the same product.',
     'スキャンはSKUの申告、追加は棚の変化の模擬イベントです。手元の実物や売場への陳列完了を検知するものではありません。': 'A scan identifies the SKU; an addition simulates a shelf change. Neither detects the physical item in hand or placement on the sales shelf.',
     'イベントを送るレーン': 'Lane receiving the event',
-    'Reactと同じ位置・番号で選べます。上から5→1段、各段は左から番号の大きい順です。最下段は11レーン、ほかは15レーンです。左右へスクロールできます。': 'Positions and labels match React. Rows run 5 to 1 from top to bottom, with descending lane numbers from left to right. Row 1 has 11 lanes; other rows have 15. Scroll horizontally to inspect them.',
+    'まず棚（1〜3）、次に段、レーンの順に選べます。番号はReactの画面と同じです。左右へスクロールできます。': 'Choose the shelf (1 to 3), then the row, then the lane. Numbers match the React screen. Scroll horizontally to see every lane.',
     '選んだ商品を1本追加する': 'Add one unit of the selected product',
     '棚でその商品の追加を検知したイベントを送ります。スキャンを受理したことにはなりません。受付SKUと違う商品を追加すると、現物と申告が食い違うケースになります。': 'Send a shelf addition event. This does not accept a barcode scan. Adding a product different from the accepted SKU simulates a mismatch between the declared item and the shelf.',
     'ロボット側から取り出す本数': 'Units to remove from the robot side',

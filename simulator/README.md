@@ -18,8 +18,8 @@ messages. Any non-empty agent ID signs in; the password is ignored.
   same browser (`public/sim-controls/`) can run the `/sim/*` scenarios;
 - exposes `sim(method, path, params)` in the console.
 
-**Reloading the app tab restarts the simulator from its seed.** The app stays
-signed in; tasks, stock changes and errors go back to the start.
+**Reloading the app tab carries on from where the tab left the simulator** (session storage, per tab); tasks, stock changes and errors are kept. `POST /sim/reset` restarts it
+from its seed. The app stays signed in either way.
 
 | Path                       | Holds                                                                    |
 | -------------------------- | ------------------------------------------------------------------------ |

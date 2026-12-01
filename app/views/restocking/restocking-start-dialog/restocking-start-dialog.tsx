@@ -8,7 +8,7 @@ import { Button, Dialog, Notice } from "~/core"
 
 export const RESTOCKING_RULE_ASSETS = {
   longSideFront: "/assets/restocking/long-side-front.png",
-  removeAndMove: "/assets/restocking/remove-and-move.png",
+  removeAndMove: "/assets/restocking/take-out-existing.svg",
   shortSideFront: "/assets/restocking/short-side-front.png",
 }
 

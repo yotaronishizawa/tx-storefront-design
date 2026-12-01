@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>fix study</title>
+<style>
+:root{--app:#d9d9d9;--bg:#fff;--subtle:#f5f5f5;--muted:#e5e5e5;--t1:#171717;--t2:#525252;--t3:#a3a3a3;--line:#e5e5e5;--strong:#737373;--red:#da352f;--redbg:#fdecea;--yellow:#f5c000}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;background:#888;color:var(--t1)}
+.frame{position:relative;width:1000px;height:720px;background:var(--bg);overflow:hidden;display:grid;grid-template-rows:72px 1fr}
+header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line)}
+.pill{height:44px;padding:0 16px;border-radius:999px;background:var(--subtle);display:flex;align-items:center;font-size:18px;font-weight:700;color:var(--t1)}
+.pill.y{background:var(--yellow)}
+.logo{font-weight:800;font-size:18px;margin-right:4px}
+.body{display:grid;grid-template-columns:208px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column}
+aside h2{font-size:20px;padding:24px 24px 16px}
+.cur{background:var(--subtle);padding:16px 24px;display:flex;justify-content:center}
+.q{width:96px;height:150px;border:2px dashed var(--t3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--t2);font-weight:700}
+.next{padding:16px 24px;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;border-top:1px solid var(--line)}
+.next img{height:72px}
+.done{margin:auto 24px 24px;height:56px;border-radius:8px;background:var(--yellow);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+main>*{flex-shrink:0}
+main{position:relative;padding:32px 32px 24px;display:flex;flex-direction:column;min-height:0}
+h1{font-size:32px;line-height:40px;font-weight:800;letter-spacing:.01em}
+.sub{font-size:20px;line-height:28px;color:var(--t2);margin-top:4px}
+.foot{margin-top:auto;display:flex;align-items:baseline;gap:12px;font-size:18px;color:var(--t2)}
+.foot a{font-size:20px;font-weight:800;color:var(--t1);text-decoration:underline;text-underline-offset:4px}
+.foot .code{margin-left:auto;color:var(--t3)}
+/* cabinet */
+.cab{height:100%;display:flex;flex-direction:column;background:var(--subtle);border:3px solid var(--strong);border-radius:4px}
+.cab .row{flex:1;display:flex;gap:2px;padding:3px 3px 0;min-height:0}
+.cab .row+.row{border-top:3px solid var(--strong)}
+.cab .lane{flex:1;display:flex;align-items:flex-end;justify-content:center;min-width:0;border-radius:2px}
+.cab .lane img{max-height:88%;max-width:100%;mix-blend-mode:multiply}
+.cab.ghost{border-color:var(--t3)}
+.cab.ghost .row+.row{border-color:var(--t3)}
+.cab.ghost img{opacity:.28;filter:grayscale(1)}
+.cab .row.on{background:#d4d4d4}
+.cab .lane.on{outline:3px solid var(--red);outline-offset:-1px;background:var(--redbg)}
+/* strip */
+.stripwrap{display:flex;flex-direction:column;gap:8px}
+.strip{display:flex;height:var(--sh,150px);border:3px solid var(--red);border-left:8px solid var(--t1);border-radius:0 6px 6px 0;background:var(--redbg);align-self:flex-start;position:relative;z-index:2}
+.slot{width:var(--sw,68px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px 2px 6px}
+.slot+.slot{border-left:1px solid #f0c4c1}
+.slot img{height:var(--ih,104px);max-width:calc(var(--sw,68px) - 6px);object-fit:contain;mix-blend-mode:multiply}
+.slot span{font-size:18px;line-height:22px;font-weight:700;color:var(--t2);margin-top:4px}
+.ends{display:flex;justify-content:space-between;font-size:18px;color:var(--t2);font-weight:700;align-self:flex-start}
+svg.beam{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.door{width:30px;height:56px;color:var(--t2)}
+.nums{display:flex;flex-direction:column;justify-content:space-around;font-size:18px;font-weight:700;color:var(--t3);text-align:center;width:24px}
+.nums .on{color:var(--t1);font-size:24px}
+.cap{font-size:18px;color:var(--t2);font-weight:700}
+
+body.g1 .cab.ghost{background:#fff;border-color:#c7c7c7;border-width:2px}
+body.g1 .cab.ghost .row+.row{border-top:2px solid #c7c7c7}
+body.g1 .cab.ghost img{visibility:hidden}
+body.g2 .cab.ghost{background:#e5e5e5;border-color:#e5e5e5}
+body.g2 .cab.ghost .row+.row{border-top-color:#e5e5e5}
+body.g2 .cab.ghost img{visibility:hidden}
+body.g3 .cab.ghost{border-color:#d4d4d4}
+body.g3 .cab.ghost .row+.row{border-top-color:#d4d4d4}
+body.g3 .cab.ghost img{opacity:.14}
+body.g1 .cab:not(.ghost),body.g2 .cab:not(.ghost),body.g3 .cab:not(.ghost){border-color:#171717;border-width:4px}
+body.g1 .cab:not(.ghost) .row+.row,body.g2 .cab:not(.ghost) .row+.row,body.g3 .cab:not(.ghost) .row+.row{border-top:4px solid #171717}
+</style></head><body>
+<div class="frame">
+<header><span class="logo">TX</span><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span><span style="flex:1"></span><span class="pill">停止中</span><span class="pill">使い方</span><span class="pill">日本語</span></header>
+<div class="body">
+<aside><h2>補充した飲料</h2><div class="cur"><div class="q">?</div></div><div class="next"><img src="/simulator/src/seed/assets/drinks/cola.jpg">あと1本</div><div class="done">完了する</div></aside>
+<main id="main"></main>
+</div></div>
+<script>
+const P=new URLSearchParams(location.search);if(P.get('g'))document.body.classList.add('g'+P.get('g'));if(P.get('s'))document.body.classList.add('s'+P.get('s'));const V=P.get('v')||'1',N=+(P.get('n')||11);
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const all=['cola','energy','sparkling','milktea','lemon','water','tea','coffee','sports','orange','grape'];
+const seq11=['water','water','water','tea','tea','water','tea','tea','sports','sports','water'];
+const want=seq11.slice(0,Math.min(N,['5','6','7'].includes(V)?8:11));
+const ROWS=5,LANES=P.get('v')==='7'?11:8,TC=+(P.get('t')??1),TR=1,TL=2; // cabinet index from door, row from bottom (0), lane from left
+function cabinet(ci,{ghost=false,mark=true}={}){
+  let h='';for(let r=ROWS-1;r>=0;r--){let l='';for(let k=0;k<LANES;k++){const d=all[(ci*7+r*3+k*5)%all.length];const on=mark&&!ghost&&r===TR&&k===TL;l+=`<div class="lane${on?' on':''}" ${on?'data-src':''}><img src="${D(on?want[0]:d)}"></div>`}
+  h+=`<div class="row${mark&&!ghost&&r===TR?' on':''}" ${mark&&!ghost&&r===TR?'data-row':''}>${l}</div>`}
+  return `<div class="cab${ghost?' ghost':''}">${h}</div>`}
+const door=`<svg class="door" viewBox="0 0 30 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M3 54V3h18v51"/><path d="M3 3l14 6v47L3 54"/><circle cx="13" cy="31" r="1.6" fill="currentColor"/></svg>`;
+const nums=h=>`<div class="nums" style="height:${h}px">${[5,4,3,2,1].map(n=>`<span class="${n===TR+1?'on':''}">${n}</span>`).join('')}</div>`;
+const PLATE='M4 48 L708 48 Q712 48 712 44 L712 4 Q712 0 708 0 L169 0 Q163 0 158 2 L4 28 Q0 29.5 0 33 L0 44 Q0 48 4 48 Z',SLOTS=[[230,330],[400,500],[570,670]];
+const PANEL={'1':'background:#fdecea;border:3px solid #da352f;padding:13px 15px 5px;border-radius:12px;margin-left:-18px;margin-right:-18px','2':'background:#fdecea;padding:16px 18px 8px;border-radius:12px;margin-left:-18px;margin-right:-18px','3':'background:#fdecea;padding:16px 32px 8px;margin-left:-32px;margin-right:-32px;align-self:stretch','4':'border:3px solid #da352f;padding:13px 15px 5px;border-radius:12px;margin-left:-18px;margin-right:-18px','5':'background:#efefef;padding:16px 18px 8px;border-radius:12px;margin-left:-18px;margin-right:-18px'};
+const laneStrip=()=>{const n=want.length;return `<div class="stripwrap"${P.get('p')?' data-panel style="align-self:flex-start;'+(PANEL[P.get('p')]||PANEL['1'])+'"':''}><div data-dst style="position:relative;display:flex;align-self:flex-start;width:calc(8 * var(--sw,68px) + 12px);height:var(--sh,150px);padding-left:12px">
+${P.get('l')==='2'?'':''}
+  ${want.map((d,i)=>`<div class="slot" style="position:relative;padding-bottom:${P.get('l')==='2'?12:4}px;border-left:0"><img src="${D(d)}" style="mix-blend-mode:${P.get('k')?'multiply':'normal'}"></div>`).join('')}
+  ${P.get('l')==='2'?`
+  <svg aria-hidden viewBox="0 0 712 48" style="position:absolute;left:12px;bottom:8px;width:calc(100% - 12px);height:48px;z-index:3;overflow:visible">
+    <mask id="holes"><rect x="-10" y="-10" width="740" height="110" fill="#fff"/>${SLOTS.map(([x0,x1])=>`<polygon points="${x0+6},18 ${x1+6},18 ${x1},28 ${x0},28" fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round"/>`).join('')}</mask>
+    <path d="${PLATE}" fill="#d3d6da" stroke="${P.get('k')?'#9ba1a7':'#da352f'}" stroke-width="3" stroke-linejoin="round" mask="url(#holes)"/>
+  </svg>
+  <div aria-hidden style="position:absolute;left:12px;right:0;bottom:0;height:8px;z-index:3;background:#262626;border-radius:0 0 4px 4px"></div>
+`
+  :`<div aria-hidden style="position:absolute;left:12px;right:0;bottom:0;height:50%;z-index:3;display:flex;overflow:hidden;border:3px solid #da352f;border-radius:48px 10px 10px 10px">
+    ${[...Array(8)].map(()=>`<div style="position:relative;flex:1;overflow:hidden"><div style="position:absolute;top:22%;bottom:26%;left:16%;right:16%;border-radius:999px;box-shadow:0 0 0 400px #fdecea"></div></div>`).join('')}
+  </div>`}</div>
+  <div class="ends" style="width:calc(8 * var(--sw,68px) + 12px)"><span>手前</span><span>奥</span></div></div>`};
+const strip=()=>P.get('l')?laneStrip():`<div class="stripwrap"><div class="strip" data-dst>${want.map((d,i)=>`<div class="slot"><img src="${D(d)}"><span>${i+1}</span></div>`).join('')}</div><div class="ends" style="width:calc(${want.length} * var(--sw,68px) + 11px)"><span>手前</span><span>奥</span></div></div>`;
+const head=`<h1>このレーンを下の並びにしてください</h1><p class="sub">レーンの重さが、補充した内容と合っていません。</p>`;
+const foot=`<div class="foot"><span>並べ直しても直らないとき</span><a>手順に従って復旧</a><span class="code">コード S000606</span></div>`;
+const mini=(w,h)=>{let s='';for(let c=0;c<3;c++){const on=c===TC;let b='';for(let i=0;i<=ROWS;i++)b+=`<path d="M3 ${3+i*(h-6)/ROWS}h${w-6}"/>`;
+  s+=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="${on?'#171717':'#c7c7c7'}" stroke-width="${on?3:2.5}"><path d="M3 2v${h-2}M${w-3} 2v${h-2}"/>${b}${on?`<rect x="5" y="${3+(ROWS-1-TR)*(h-6)/ROWS+2}" width="${w-10}" height="${(h-6)/ROWS-4}" fill="#d4d4d4" stroke="none" data-minirow/>`:''}</svg>`}
+  return `<div style="display:flex;align-items:flex-end;gap:8px;padding-bottom:6px;border-bottom:3px solid #d4d4d4">${door}${s}</div>`};
+let html='';
+if(V==='1'){ // A: refine current structure on a grid
+  html=`${head}<div style="display:flex;gap:32px;margin-top:32px;align-items:flex-start">
+   <div>${mini(40,64)}</div>
+   <div style="display:flex;gap:12px;align-items:stretch">${nums(224)}<div style="width:${224*608/898|0}px;height:224px">${cabinet(TC)}</div></div></div>
+   <div style="margin-top:24px">${strip()}</div>${foot}`;
+}else if(V==='2'){ // B: cabinet -> row -> lane
+  const rowLanes=[...Array(LANES)].map((_,k)=>{const d=all[(TC*7+TR*3+k*5)%all.length];const on=k===TL;return `<div style="flex:1;display:flex;align-items:flex-end;justify-content:center;padding-top:6px;${on?'outline:3px solid var(--red);outline-offset:-3px;background:var(--redbg)':''}" ${on?'data-src':''}><img src="${D(on?want[0]:d)}" style="height:120px;mix-blend-mode:multiply"></div>`}).join('<div style="width:2px;background:#d4d4d4"></div>');
+  html=`${head}<div style="display:flex;gap:32px;margin-top:32px;align-items:flex-end">
+   <div>${mini(48,140)}</div>
+   <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+     <div style="display:flex;height:140px;background:var(--subtle)" data-zoom=";border:3px solid var(--strong);border-left-width:3px;border-radius:4px">${rowLanes}</div>
+     <div class="cap">下から ${TR+1} 段目</div></div></div>
+   <div style="margin-top:32px;--sh:178px;--ih:132px">${strip()}</div>${foot}`;
+}else if(V==='5'){ // D flipped: where on top, what below; 500-600ml PET holds 8 a lane
+  html=`${head}<div style="flex:1 1 0;min-height:0;display:flex;gap:32px;margin-top:24px;align-items:stretch">
+     <div style="align-self:flex-start">${mini(40,64)}</div>
+     <div style="display:flex;gap:12px;height:100%">${nums(0).replace('height:0px','height:100%')}<div style="height:100%;aspect-ratio:608/898">${cabinet(TC)}</div></div>
+     <div class="foot" style="margin-left:auto;align-self:flex-end;flex-direction:column;align-items:flex-end;gap:4px"><span>並べ直しても直らないとき</span><a>手順に従って復旧</a><span class="code" style="margin:8px 0 0">コード S000606</span></div>
+   </div>
+   <div style="margin-top:24px;--sw:89px;--sh:180px;--ih:136px">${strip()}</div>`;
+}else if(V==='6'){ // three cabinets at full size; foot at the bottom right
+  html=`${head}<div style="flex:1 1 0;min-height:0;display:flex;gap:16px;margin-top:24px;align-items:flex-end;align-self:flex-start;padding-bottom:6px;border-bottom:3px solid #d4d4d4">
+     ${door}${[0,1,2].map(c=>`<div style="height:${P.get('s')&&c!==TC?'58%':'100%'};aspect-ratio:608/898">${cabinet(c,{ghost:c!==TC})}</div>`).join('')}<div style="height:100%;display:flex">${nums(0).replace('height:0px','height:100%')}</div>
+   </div>
+   <div style="margin-top:24px;--sw:89px;--sh:180px;--ih:136px">${strip()}</div>
+   <div class="foot" style="margin-top:8px;justify-content:flex-end"><span>並べ直しても直らないとき</span><a>手順に従って復旧</a><span class="code" style="margin-left:16px">コード S000606</span></div>`;
+}else if(V==='7'){ // the target cabinet stands forward: back ones smaller, higher, behind it
+  html=`${head}<div id="stage" style="flex:1 1 0;min-height:0;margin-top:16px;position:relative"></div>
+   <div style="margin-top:${['1','3'].includes(P.get('m'))?40:24}px;--sw:89px;--sh:180px;--ih:136px">${strip()}</div>
+   <div class="foot" style="margin-top:8px;justify-content:flex-end"><span>並べ直しても直らないとき</span><a>手順に従って復旧</a></div>`;
+  setTimeout(()=>{const st=document.getElementById('stage'),H=st.clientHeight,ar=608/898*LANES/8,fx=P.get('f')==='1';
+    const th=H-6,tw=th*ar,bh=th*.6,bw=bh*ar,back=H-6-th*.17,gap=bw*(P.get('w')?.75:.25),x0=8,dw0=th*.6*.42;
+    // the same gap between every two cabinets as seen, whichever stands forward; the row numbers belong to the target
+    const pw={'1':32,'2':26,'3':34}[P.get('r')||'1']||0,ws=[0,1,2].map(c=>c===TC?tw+pw:bw),lefts=[];{let x=x0+dw0+4+gap;for(let c=0;c<3;c++){lefts.push(x);x+=ws[c]+gap}}
+    const slot=c=>c===TC?lefts[c]+pw:lefts[c],END=lefts[2]+ws[2];let h='';
+    if(fx){const L=lefts[0]-60,R=END+60;h+=`<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><polygon points="${L},${back} ${R},${back} ${R+70},${H} ${L-70},${H}" fill="#f3f3f3"/><line x1="${L}" y1="${back}" x2="${R}" y2="${back}" stroke="#d4d4d4" stroke-width="3"/></svg>`}
+    else h+=`<div style="position:absolute;left:${x0}px;width:${END-x0+20}px;top:${back}px;border-top:3px solid #d4d4d4"></div>`;
+    const dh=bh,dw=dh*.42,dx=x0;
+    h+=`<svg style="position:absolute;left:${dx}px;top:${back-dh}px" width="${dw+4}" height="${dh}" viewBox="0 0 ${dw+4} ${dh}" fill="none" stroke="#c7c7c7" stroke-width="2.5" stroke-linejoin="round"><path d="M2 ${dh}V2h${dw}v${dh}"/><path d="M2 2l${dw*.7} ${dh*.08}v${dh*.92}"/><circle cx="${dw*.55}" cy="${dh*.55}" r="2.5" fill="#c7c7c7"/></svg>`;
+    for(let c=0;c<3;c++){if(c===TC)continue;h+=`<div style="position:absolute;left:${slot(c)}px;top:${back-bh}px;width:${bw}px;height:${bh}px">${cabinet(c,{ghost:true})}</div>`}
+    const tl=slot(TC);
+    if(fx)h+=`<div style="position:absolute;left:${tl-10}px;top:${H-14}px;width:${tw+20}px;height:16px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(5px)"></div>`;
+    h+=`<div style="position:absolute;left:${tl}px;top:${H-6-th}px;width:${tw}px;height:${th}px;z-index:2">${cabinet(TC)}</div>`;
+    const R=P.get('r')||'1',rh=(th-8)/ROWS,top=H-6-th+4;
+    if(R==='1')h+=`<div style="position:absolute;left:${tl-32}px;top:${top}px;height:${th-8}px;z-index:3;display:flex">${nums(0).replace('height:0px','height:100%')}</div>`;
+    if(R==='2')h+=`<div style="position:absolute;left:${tl-26}px;top:${H-6-th}px;width:28px;height:${th}px;background:#171717;border-radius:4px 0 0 4px;z-index:1;display:flex;flex-direction:column;padding:4px 0">${[5,4,3,2,1].map(n=>`<span style="flex:1;display:flex;align-items:center;justify-content:center;font-size:${n===TR+1?22:18}px;font-weight:700;color:${n===TR+1?'#fff':'#8a8a8a'}">${n}</span>`).join('')}</div>`;
+    if(R==='3')h+=`<div style="position:absolute;left:${tl-34}px;top:${top+(ROWS-1-TR)*rh+rh/2-18}px;width:36px;height:36px;background:#171717;color:#fff;border-radius:6px 0 0 6px;z-index:1;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${TR+1}</div>`;
+    {const Lf=lefts[0]-60-(fx?70:0),Rf=END+60+(fx?70:0),left=Math.min(x0,Lf),sh=(st.clientWidth-(Rf-left))/2-left;
+     h=`<div style="position:absolute;inset:0;transform:translateX(${Math.round(sh)}px)">${h}</div>`}
+    st.innerHTML=h;
+    const M=P.get('m')||'0';if(M==='0')return;
+    requestAnimationFrame(()=>{const m=document.getElementById('main'),o=m.getBoundingClientRect(),ln=st.querySelector('[data-src]').getBoundingClientRect(),cb=ln.closest?null:null,
+      cab=st.querySelector('[data-src]').closest('.cab').getBoundingClientRect(),t=m.querySelector('[data-dst]').getBoundingClientRect(),r=Math.round;
+      const pn=m.querySelector('[data-panel]');const ty0=pn?pn.getBoundingClientRect().top:P.get('k')?(M==='1'?t.top+t.height*.5:t.top):P.get('l')?t.top+t.height*.34:t.top;const L=r(ln.left-o.left),Rr=r(ln.right-o.left),cy=r(cab.bottom-o.top),ly=r(ln.bottom-o.top),tl=r(t.left-o.left-8),tr=r(t.right-o.left),ty=r(ty0-o.top);
+      let g='';
+      if(M==='1')g=`<polygon points="${L},${ly} ${Rr},${ly} ${tr},${ty} ${tl},${ty}" fill="#da352f" fill-opacity=".12"/>`;
+      if(M==='2')g=`<polyline points="${(L+Rr)/2},${ly} ${(L+Rr)/2},${ty-14} ${tl+4},${ty-14} ${tl+4},${ty}" fill="none" stroke="#da352f" stroke-width="3" stroke-linejoin="round"/><circle cx="${(L+Rr)/2}" cy="${ly}" r="4" fill="#da352f"/>`;
+      if(M==='4'&&P.get('p')==='2')g=`<polygon points="${L},${ly} ${Rr},${ly} ${(L+Rr)/2+44},${ty+1} ${(L+Rr)/2-44},${ty+1}" fill="#fdecea"/>`;
+      else if(M==='4')g=`<line x1="${(L+Rr)/2}" y1="${ly}" x2="${(L+Rr)/2}" y2="${ty}" stroke="#da352f" stroke-width="3"/><circle cx="${(L+Rr)/2}" cy="${ly}" r="4" fill="#da352f"/>`;
+      if(M==='3')g=`<polygon points="${L},${ly} ${Rr},${ly} ${tr},${ty} ${tl},${ty}" fill="#da352f" fill-opacity=".12"/><line x1="${L}" y1="${ly}" x2="${tl}" y2="${ty}" stroke="#da352f" stroke-opacity=".5" stroke-width="1.5"/><line x1="${Rr}" y1="${ly}" x2="${tr}" y2="${ty}" stroke="#da352f" stroke-opacity=".5" stroke-width="1.5"/>`;
+      const z=P.get('k')&&M==='1'?0:3;m.insertAdjacentHTML('beforeend',`<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:${z}">${g}</svg>`);
+      st.style.zIndex=2;st.style.position='relative';})},0);
+}else if(V==='4'){ // D: Unity type - what on top, where below, joined only by red
+  html=`${head}<div style="margin-top:24px;--sh:178px;--ih:132px">${strip()}</div>
+   <div style="flex:1 1 0;min-height:0;display:flex;gap:32px;margin-top:24px;align-items:stretch">
+     <div style="align-self:flex-start">${mini(40,64)}</div>
+     <div style="display:flex;gap:12px;height:100%">${nums(0).replace('height:0px','height:100%')}<div style="height:100%;aspect-ratio:608/898">${cabinet(TC)}</div></div>
+     <div class="foot" style="margin-left:auto;align-self:flex-end;flex-direction:column;align-items:flex-end;gap:4px"><span>並べ直しても直らないとき</span><a>手順に従って復旧</a><span class="code" style="margin:8px 0 0">コード S000606</span></div>
+   </div>`;
+}else{ // C: one drawing, real proportions
+  const H=224,W=H*608/898|0;
+  html=`${head}<div style="display:flex;gap:16px;margin-top:32px;align-items:flex-end;padding-bottom:6px;border-bottom:3px solid #d4d4d4;align-self:flex-start">
+   ${door}${[0,1,2].map(c=>`<div style="width:${W}px;height:${H}px">${cabinet(c,{ghost:c!==TC})}</div>`).join('')}${nums(H)}</div>
+   <div style="margin-top:24px">${strip()}</div>${foot}`;
+}
+document.getElementById('main').innerHTML=html;
+addEventListener('load',()=>{if(['4','5','6','7'].includes(V))return;const m=document.getElementById('main'),o=m.getBoundingClientRect();
+ const s=m.querySelector('[data-src]').getBoundingClientRect(),t=m.querySelector('[data-dst]').getBoundingClientRect();
+ const r=x=>Math.round(x);const pts=`${r(s.left-o.left)},${r(s.bottom-o.top)} ${r(s.right-o.left)},${r(s.bottom-o.top)} ${r(t.right-o.left)},${r(t.top-o.top)} ${r(t.left-o.left-8)},${r(t.top-o.top)}`;
+ let extra='';const z=m.querySelector('[data-zoom]'),mr=m.querySelector('[data-minirow]');
+ if(z&&mr){const a=mr.getBoundingClientRect(),b=z.getBoundingClientRect();extra=`<polygon points="${r(a.right-o.left+3)},${r(a.top-o.top)} ${r(b.left-o.left)},${r(b.top-o.top)} ${r(b.left-o.left)},${r(b.bottom-o.top)} ${r(a.right-o.left+3)},${r(a.bottom-o.top)}" fill="#000" fill-opacity=".07"/>`}
+ m.insertAdjacentHTML('beforeend',`<svg class="beam">${extra}<polygon points="${pts}" fill="#da352f" fill-opacity=".12"/></svg>`)});
+</script></body></html>
+<style>
+body.s1 .cab.ghost{border-color:var(--strong)}body.s1 .cab.ghost .row+.row{border-color:var(--strong)}body.s1 .cab.ghost img{opacity:.55;filter:none}
+</style>

@@ -4,11 +4,13 @@
  * on `sim.invalid` (`.env.mock`) to the simulator, answers the control panel,
  * and pushes shelf status as tx-stock-shelf does.
  *
- * Reloading the page restarts the simulator from its seed.
+ * Reloading the page carries on from the state the tab left (`state.mjs`);
+ * `/sim/reset` restarts it from its seed.
  */
 import { publishSmartShelvesStatus } from "../events.mjs"
 import { listenForControls, requestSim } from "./control-channel.mjs"
 import { FakeWebSocket, SIM_HOST } from "./fake-websocket.mjs"
+import { saveState } from "../state.mjs"
 import { isHubUp } from "./session.mjs"
 
 // tx-stock-shelf reports its status several times a second, and OPM relays each one.
@@ -59,6 +61,7 @@ globalThis.fetch = (input, init) => {
 
 setInterval(publishSmartShelvesStatus, SMART_SHELVES_REPORT_INTERVAL_MS)
 listenForControls()
+addEventListener("pagehide", saveState)
 
 // From the browser console: `sim("POST", "/sim/lane/add", { lane: "S1-R1-L01", sku: "SIM-TEA" })`.
 globalThis.sim = (method, path, params) => requestSim(method, path, params).body

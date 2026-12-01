@@ -10,9 +10,12 @@ type Box = { bottom: number; left: number; right: number; top: number }
  */
 export function ZoomLeaderLines({
   container,
+  direction = "right",
   laneKey,
 }: {
   container: RefObject<HTMLElement | null>
+  /** "down": the zoom sits under the shelf front (5174's right side, Yotaro 2026-11-17). */
+  direction?: "down" | "right"
   laneKey: string
 }) {
   const [ends, setEnds] = useState<{ source: Box; target: Box } | null>(null)
@@ -78,18 +81,37 @@ export function ZoomLeaderLines({
         strokeDasharray="10 6"
         strokeWidth={3}
       >
-        <line
-          x1={source.right + outset}
-          x2={target.left}
-          y1={source.top - outset}
-          y2={target.top}
-        />
-        <line
-          x1={source.right + outset}
-          x2={target.left}
-          y1={source.bottom + outset}
-          y2={target.bottom}
-        />
+        {direction === "down" ? (
+          <>
+            <line
+              x1={source.left}
+              x2={target.left}
+              y1={source.bottom}
+              y2={target.top}
+            />
+            <line
+              x1={source.right}
+              x2={target.right}
+              y1={source.bottom}
+              y2={target.top}
+            />
+          </>
+        ) : (
+          <>
+            <line
+              x1={source.right + outset}
+              x2={target.left}
+              y1={source.top - outset}
+              y2={target.top}
+            />
+            <line
+              x1={source.right + outset}
+              x2={target.left}
+              y1={source.bottom + outset}
+              y2={target.bottom}
+            />
+          </>
+        )}
       </g>
     </svg>
   )

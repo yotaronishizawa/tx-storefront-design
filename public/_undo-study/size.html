@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>飲料の大きさ 3案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;padding:16px 28px}
+.v{display:grid;grid-template-columns:300px 1fr;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #ddd}
+.v h3{font-size:20px;font-weight:800}.v p{font-size:16px;color:#555;margin-top:4px;line-height:1.4}
+.row{display:flex;gap:16px;align-items:flex-end}
+.lane{position:relative;display:flex;align-items:flex-end;gap:8px;height:150px;width:560px;border:3px solid #d94b4b;border-radius:12px;background:#fdeaea;padding:8px 16px 16px}
+.lane img{mix-blend-mode:multiply;position:relative;z-index:1}
+.map{display:flex;align-items:flex-end;height:120px;border:3px solid #171717;background:#f5f5f5}
+.map div{width:48px;height:100%;display:flex;align-items:flex-end;justify-content:center;border-left:2px dashed #c4c4c4;padding-bottom:2px}
+.map img{max-width:44px;mix-blend-mode:multiply}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+// natural aspect w/h
+const A={cola:194/360,water:119/360,tea:111/360};
+const lane=['cola','cola','water','water','tea'];
+const V=[
+ ['1. 高さをそろえる（今）','どれも同じ高さ。缶は横に太いので一番大きく見える',d=>({h:110})],
+ ['2. 横幅をそろえる','どれも同じ幅。ペットは缶の約1.6倍の高さになり、実物の比（約1.7倍）に近い',d=>({w:42})],
+ ['3. 面積をそろえる（中間）','見た目の大きさ（面積）を同じに。缶はペットの約8割の高さ',d=>{const area=42*110*0.75;const h=Math.sqrt(area/A[d]);return {h:Math.round(h)}}],
+];
+const img=(d,s)=>`<img src="${D(d)}" style="${s.h?`height:${s.h}px`:''};${s.w?`width:${s.w}px`:''}">`;
+document.body.innerHTML=V.map(([h,p,f])=>`<div class="v"><div><h3>${h}</h3><p>${p}</p></div><div class="row"><div class="lane">${lane.map(d=>img(d,f(d))).join('')}</div><div class="map">${['water','tea','cola','water'].map(d=>{const s=f(d);const k=s.h?{h:Math.round(s.h*0.85)}:{w:Math.min(36,s.w)};return `<div>${img(d,k)}</div>`}).join('')}</div></div></div>`).join('');
+</script></body></html>

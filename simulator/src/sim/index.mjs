@@ -28,6 +28,22 @@ const catalogRoute = get("/sim/catalog", () => ({
     .sort((a, b) => a.name.localeCompare(b.name)),
   pnpJobWarnings: Object.entries(PNP_JOB_CONTEXT_WARNINGS),
   lanes: state.stockLocations.map((location) => location.id),
+  // Where each stock lane is, for the control panel's shelf, row and lane
+  // pickers (Yotaro 2026-11-25: choose which cabinet a drink goes in).
+  laneInfo: state.stockLocations.flatMap((location) => {
+    const match = /^S(\d+)-R(\d+)-L(\d+)$/.exec(location.id)
+    return match
+      ? [
+          {
+            id: location.id,
+            cabinet: Number(match[1]),
+            row: Number(match[2]),
+            lane: Number(match[3]),
+            isBlackList: Boolean(location.isBlackList),
+          },
+        ]
+      : []
+  }),
   skus: state.skus.map(({ id, eanCode, itemName }) => ({
     id,
     eanCode,

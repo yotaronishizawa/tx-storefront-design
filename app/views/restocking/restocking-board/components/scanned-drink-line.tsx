@@ -30,7 +30,7 @@ export function ScannedDrinkLine({
     >
       <CircleCheck aria-hidden className="size-7 shrink-0 text-success" />
       <span className="flex h-16 w-11 shrink-0 items-center justify-center">
-        <ProductThumb className="size-full" sku={sku} />
+        <ProductThumb equalArea className="size-full" sku={sku} />
       </span>
       {/* One line, cut with an ellipsis: the photo beside it tells the drink. */}
       <p className="min-w-0 truncate text-xl font-bold">

@@ -6,7 +6,7 @@ import type {
   TeleopErrorCodeName,
 } from "~/api/opm/schemas"
 
-import { canStoreFixTeleopError, type WorkStatus } from "./robot-status"
+import type { WorkStatus } from "./robot-status"
 
 /**
  * What store staff should act on, from OPM's `RobotLiveData`
@@ -96,6 +96,16 @@ export type RobotWorkState = {
 }
 
 /**
+ * Operator requests Home tells staff about: none (Yotaro 2026-12-01). Unity's
+ * `CanFixByStore` list says when staff may park the robot safely (the arm is
+ * not in a shelf), not what they can fix (Slack #dev-retail-system-application
+ * 2025-05-16), and no request has a store task we can point to. A drink
+ * dropped on the rail shows as an obstacle. The list stays in
+ * `canStoreFixTeleopError` for the stop flow only.
+ */
+const STORE_ASKED_TELEOP_ERRORS: ReadonlySet<TeleopErrorCodeName> = new Set()
+
+/**
  * The single cause to show, most urgent first: nothing moves while an e-stop
  * holds; then what a detector stopped on; then the app's own failed restart;
  * then an operator request staff could fix sooner.
@@ -108,7 +118,7 @@ export function toRobotAttention(
   const teleopFixable =
     TELEOP_REQUEST_STATUSES.has(robot.status) &&
     robot.teleopError !== null &&
-    canStoreFixTeleopError(robot.teleopError)
+    STORE_ASKED_TELEOP_ERRORS.has(robot.teleopError)
   const stoppedBy =
     live?.stoppedBy === "fallenDrink" ? null : (live?.stoppedBy ?? null)
   const cause: RobotAttentionCause | null = eStopHolds

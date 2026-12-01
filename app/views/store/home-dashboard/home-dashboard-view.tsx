@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react"
 
 import { ClipboardList, Power } from "lucide-react"
 import { useTranslation } from "react-i18next"
+
+import { NoticeBand, type NoticeIssue } from "~/components/notice-band/notice-band"
 import { useSearchParams } from "react-router"
 
 import type { RequestContext } from "~/api/opm/schemas"
-import { Button, ChoiceCard } from "~/core"
+import { ChoiceCard } from "~/core"
 import { isActiveRequest, isRequestInProgress } from "~/model/request-state"
 import type {
   RobotAttention,
@@ -34,6 +36,7 @@ import {
 import { HomeIdleScreen } from "./components/home-idle-screen"
 import { HomeLayoutAction } from "./components/home-layout-action"
 import { HomeMoreActions } from "./components/home-more-actions"
+import { ATTENTION_ICON } from "./components/attention-icon"
 import { HomeObjectAction } from "./components/home-object-action"
 import { HomeRobotStatus } from "./components/home-robot-status"
 
@@ -65,6 +68,7 @@ export function HomeDashboardView({
   idleScreenEnabled,
   onWake,
   onAttentionPanelChange,
+  shelfConnected = true,
 }: {
   busyAction: BusyAction
   isOnline: boolean
@@ -101,6 +105,8 @@ export function HomeDashboardView({
   onWake: () => void
   /** The attention panel (or its "recovered" note) opened or closed. */
   onAttentionPanelChange: (open: boolean) => void
+  /** The stock shelf answers; false shows on the notice band study. */
+  shelfConnected?: boolean
 }) {
   const { t } = useTranslation("app")
   const cause = attention?.cause ?? null
@@ -123,8 +129,12 @@ export function HomeDashboardView({
   // The emergency stop takes over like the detectors (Yotaro 2026-11-11). It
   // is set aside per e-stop state: "needs a restart" after "pressed" reopens it.
   const eStopCause = cause === "eStop"
+  // After an e-stop that needs a restart, all staff can do is call: the band
+  // says so with what to tell, and Home is not taken over (Yotaro 2026-12-01).
+  const eStopNeedsReset = eStopCause && attention?.eStop === "needsReset"
   const showAttention =
     cause !== null &&
+    !eStopNeedsReset &&
     (assist
       ? opened === cause
       : eStopCause
@@ -132,6 +142,101 @@ export function HomeDashboardView({
         : setAside !== cause)
   // Nothing that moves the robot can work while an e-stop or a detector holds it.
   const robotHeld = cause !== null && !assist && cause !== "resumeFailed"
+  // The always-there band above the cards (Yotaro 2026-12-01), most urgent
+  // first: what staff must act on, then calls for the robot, then the shelf.
+  // `?noticeDemo=robot|shelf|both|attention` shows calls without OPM.
+  const [noticeParams] = useSearchParams()
+  const noticeDemo = noticeParams.get("noticeDemo")
+  // Every robot fault the call center fixes, with Federico's codes
+  // (config/error-codes.ts on storeconsole-v2). Only while the app itself is
+  // online: offline is the header's (Yotaro 2026-12-01: show them all).
+  const robotKnown = isOnline && !robotStatusStale
+  const robotFaultCode = !isOnline
+    ? null
+    : !robotId
+      ? "S000702"
+      : robotStatusStale
+        ? "S000701"
+        : robotKnown && robotWorkStatus === "Offline"
+          ? "S000705"
+          : robotKnown && robotWorkStatus === "InternalConnectionError"
+            ? "S000706"
+            : robotKnown && robotWorkStatus === "FailureToStartRobotSw"
+              ? "S000707"
+              : noticeDemo === "robot" || noticeDemo === "both"
+                ? "S000705"
+                : null
+  const shelfDown =
+    !shelfConnected ||
+    noticeDemo === "shelf" ||
+    noticeDemo === "both" ||
+    noticeDemo === "attention"
+  // The shelf's own failure mode is not read here yet (Federico reads it from
+  // the stock shelf hub); `?noticeDemo=shelfFailure` shows it.
+  const shelfFailed = !shelfDown && noticeDemo === "shelfFailure"
+  const attentionCause =
+    (cause && !assist && !eStopNeedsReset) || noticeDemo === "attention"
+      ? (cause ?? "eStop")
+      : null
+  const noticeIssues: NoticeIssue[] = [
+    ...(attentionCause
+      ? [
+          {
+            key: "attention",
+            kind: "attention" as const,
+            icon:
+              attentionCause in ATTENTION_ICON
+                ? ATTENTION_ICON[attentionCause as keyof typeof ATTENTION_ICON]
+                : undefined,
+            title: t(`workflow.home.cause.${attentionCause}`),
+            detail: t("workflow.home.attention.robotTasksHeld"),
+            onRespond: () =>
+              eStopCause ? setEStopClosed(null) : setSetAside(null),
+          },
+        ]
+      : []),
+    ...(eStopNeedsReset
+      ? [
+          {
+            key: "estop-reset",
+            kind: "call" as const,
+            title: t("workflow.home.notice.restartNeeded"),
+            tell: t("workflow.home.notice.eStopTell"),
+          },
+        ]
+      : []),
+    ...(robotFaultCode
+      ? [
+          {
+            key: "robot-fault",
+            kind: "call" as const,
+            title: t("workflow.home.notice.robotFault"),
+            code: robotFaultCode,
+          },
+        ]
+      : []),
+    ...(shelfDown
+      ? [
+          {
+            key: "shelf",
+            kind: "call" as const,
+            title: t("workflow.home.notice.shelfDown"),
+            code: "S000703",
+          },
+        ]
+      : []),
+    ...(shelfFailed
+      ? [
+          {
+            key: "shelf-failure",
+            kind: "call" as const,
+            title: t("workflow.home.notice.shelfFailure"),
+            code: "S000704",
+          },
+        ]
+      : []),
+  ]
+
   const [retryState, setRetryState] = useState<"idle" | "checking" | "still">(
     "idle"
   )
@@ -285,52 +390,7 @@ export function HomeDashboardView({
         />
       ) : (
         <section className="flex min-h-0 min-w-0 flex-col gap-3 p-4 lg:gap-4">
-          {cause && (
-            <div
-              className={cn(
-                "flex shrink-0 items-center justify-between gap-3 rounded-md px-4 py-2 text-base font-bold",
-                assist
-                  ? "bg-primary-subtle text-primary-text"
-                  : "bg-error-subtle text-error"
-              )}
-            >
-              <span>
-                {assist
-                  ? t("workflow.home.assist.bar")
-                  : `${t("workflow.home.attention.badge")}: ${t(
-                      eStopCause && attention?.eStop === "needsReset"
-                        ? "workflow.home.attention.eStopResetTitle"
-                        : `workflow.home.cause.${cause}`
-                    )}`}
-                {robotHeld && (
-                  <span className="block font-normal">
-                    {t("workflow.home.attention.robotTasksHeld")}
-                  </span>
-                )}
-              </span>
-              <Button
-                variant="unstyled"
-                size="unstyled"
-                type="button"
-                className="shrink-0 underline underline-offset-4"
-                onClick={() =>
-                  assist
-                    ? setOpened(cause)
-                    : eStopCause
-                      ? setEStopClosed(null)
-                      : setSetAside(null)
-                }
-              >
-                {t(
-                  assist
-                    ? "workflow.home.assist.open"
-                    : eStopCause
-                      ? "workflow.home.attention.showGuide"
-                      : "workflow.home.attention.backToImages"
-                )}
-              </Button>
-            </div>
-          )}
+          <NoticeBand issues={noticeIssues} />
           {/* The three whose steps stop the robot, said once at the top of a
               quiet panel. Layout change stops it later, at send, so it stays
               outside. Set apart by space as well as by the panel. */}

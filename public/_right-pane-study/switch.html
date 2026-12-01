@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>右の欄の切り替え 5案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#e5e5e5;padding:20px;width:1600px}
+.v{margin-bottom:36px}
+.v h2{font-size:26px;font-weight:800}
+.v p{font-size:18px;color:#525252;margin:4px 0 12px;line-height:1.5;max-width:1500px}
+.row3{display:flex;gap:20px}
+.cell{width:502px}
+.cell .st{font-size:18px;font-weight:700;margin-bottom:6px}
+.wrap{width:502px;height:349px;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #bbb}
+.f{width:1180px;height:820px;transform:scale(.4254);transform-origin:0 0;background:#fff;display:flex;flex-direction:column;position:relative}
+.hd{height:70px;flex:none;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;gap:12px;padding:0 20px}
+.pill{height:44px;padding:0 16px;border-radius:12px;background:#f5f5f5;display:flex;align-items:center;font-size:18px;font-weight:700}
+.pill.y{background:#f2c13a}.sp{flex:1}
+.bd{flex:1;display:flex;min-height:0}
+.left{width:300px;flex:none;border-right:1px solid #e5e5e5;background:#fafafa;display:flex;flex-direction:column}
+.left h3{font-size:24px;font-weight:800;padding:18px 16px 10px}
+.lr{display:flex;align-items:center;gap:12px;height:76px;padding:0 16px;border-bottom:1px solid #e5e5e5;position:relative}
+.lr img{height:56px;width:32px;object-fit:contain;mix-blend-mode:multiply}
+.lr .t{display:flex;flex-direction:column}.lr .t b{font-size:20px}.lr .t span{font-size:18px;color:#a3a3a3}
+.lr .n{margin-left:auto;font-size:24px;font-weight:800}
+.lr .n small{color:#a3a3a3;font-weight:600}
+.lr .chev{font-size:26px;color:#a3a3a3;margin-left:6px}
+.lr.err{background:#fdecea}.lr .warn{margin-left:auto;color:#d33a2c;font-size:28px;font-weight:900}
+.lr.sel{background:#e5e5e5}
+.lr.sel.errsel{background:#f7d4cf}
+.lr .q{font-size:34px;color:#d33a2c;width:32px;text-align:center;font-weight:800}
+.left .done{margin:auto 16px 16px;height:60px;border-radius:12px;background:#f2c13a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.right{flex:1;position:relative;padding:24px 32px;min-width:0;display:flex;flex-direction:column}
+.robot{position:absolute;right:24px;top:18px;height:48px;padding:0 18px;border:2px solid #d4d4d4;border-radius:12px;display:flex;align-items:center;font-size:18px;font-weight:700;background:#fff}
+.title{font-size:30px;font-weight:800;margin-top:6px}
+.list{margin-top:22px;display:flex;flex-direction:column;gap:10px}
+.li{display:flex;align-items:center;gap:16px;border:2px solid #e5e5e5;border-radius:12px;height:76px;padding:0 20px}
+.li img{height:56px;width:40px;object-fit:contain;mix-blend-mode:multiply}
+.li b{font-size:24px;flex:1}.li .q{font-size:24px;font-weight:800}
+.li .bar{width:170px;font-size:18px;font-weight:700;color:#d33a2c}
+.li .bar i{display:block;height:10px;border-radius:5px;background:#e5e5e5;margin-top:6px;position:relative}
+.li .bar i:after{content:"";position:absolute;left:0;top:0;bottom:0;width:14%;background:#d33a2c;border-radius:5px}
+.ph{display:flex;align-items:center;gap:16px}
+.ph .th{width:72px;height:72px;border:2px solid #e5e5e5;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ph .th img{height:60px;mix-blend-mode:multiply}
+.ph .th.e{border:2px dashed #d33a2c;color:#d33a2c;font-size:40px;font-weight:900}
+.ph h4{font-size:30px;font-weight:800}.ph span{font-size:22px;color:#a3a3a3;font-weight:600}
+.map{margin-top:18px;height:240px;border:4px solid #171717;border-radius:4px;display:grid;grid-template-columns:repeat(8,1fr);background:#f5f5f5}
+.map i{border-right:2px dashed #c4c4c4}.map i.r{background:#fdecea;border:3px solid #d33a2c}.map i.k{background:#d4d4d4;border-left:3px solid #171717;border-right:3px solid #171717}
+.lane{margin-top:22px;height:150px;border-bottom:8px solid #171717;display:flex;align-items:flex-end;gap:8px;padding:0 10px}
+.lane img{height:120px;mix-blend-mode:multiply}.lane img.o{opacity:.3}
+.lane.r{border-bottom-color:#d33a2c}
+.foot{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);height:56px;border-radius:28px;background:#171717;color:#d4d4d4;display:flex;align-items:center;gap:20px;padding:0 32px;font-size:18px;font-weight:700}
+.foot b{color:#f2c13a}
+.fixtx{margin-top:16px;font-size:24px;font-weight:800}
+/* variants */
+.x{position:absolute;right:24px;top:18px;width:52px;height:52px;border-radius:26px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;z-index:3}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{height:52px;padding:0 20px;border-radius:12px;background:#f5f5f5;display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;color:#525252}
+.tab.on{background:#171717;color:#fff}.tab .w{color:#d33a2c}.tab.on .w{color:#ff8a7a}
+.tab img{height:34px;mix-blend-mode:multiply}.tab.on img{mix-blend-mode:normal;background:#fff;border-radius:4px}
+.layer{position:absolute;inset:14px 14px 0 14px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -2px 0 #e5e5e5,0 0 0 2px #d4d4d4;padding:24px 28px;z-index:2}
+.under{opacity:.35}
+.peek{position:absolute;left:14px;right:14px;top:0;height:14px;background:#ededed;border-radius:16px 16px 0 0}
+.conn .lr.sel{margin-right:-1px;background:#fff;border-top:2px solid #171717;border-bottom:2px solid #171717;border-left:6px solid #171717;z-index:2}
+.conn .lr.sel.errsel{border-color:#d33a2c;background:#fff}
+.conn .right.on{box-shadow:inset 0 0 0 0 #000}
+.edge{position:absolute;left:0;top:0;bottom:0;width:6px;background:#171717}
+.edge.r{background:#d33a2c}
+.back{display:flex;align-items:center;gap:10px;height:52px;font-size:20px;font-weight:800;color:#525252;margin-bottom:10px}
+.back img{height:40px;mix-blend-mode:multiply}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const HD=`<div class="hd"><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span><span class="sp"></span><span class="pill">停止中</span><span class="pill">使い方</span></div>`;
+// left rows. sel: 'err' | 'put' | ''
+const left=(sel,opt={})=>`<div class="left"><h3>補充の記録</h3>
+ <div class="lr err ${sel==='err'?'sel errsel':''}"><span class="q">?</span><div class="t"><b>エラー</b><span>16:12</span></div>${opt.errChev?'<span class="warn">⚠</span><span class="chev">›</span>':'<span class="warn">⚠</span>'}</div>
+ <div class="lr ${sel==='put'?'sel':''}"><img src="${D('coffee')}"><div class="t"><b>補充</b><span>16:10</span></div><span class="n">2<small>/12</small></span><span class="chev">›</span></div>
+ <div class="lr"><img src="${D('cola')}"><div class="t"><b>補充</b><span>16:08</span></div><span class="n">2<small>/0</small></span><span class="chev">›</span></div>
+ <div class="done">完了する</div></div>`;
+const LIST=`<div class="title">次の飲料をスキャンしてください</div><div class="list">${[['lemon','三ツ矢 レモン',12],['cola','コカ・コーラ',21],['coffee','ボス ブラック',12],['tea','お〜いお茶',6]].map(([i,n,q])=>`<div class="li"><img src="${D(i)}"><b>${n}</b><span class="q">目安 ${q}本</span><span class="bar">売場が残りわずか<i></i></span></div>`).join('')}</div>`;
+const ERR=`<div class="ph"><div class="th e">?</div><div><h4>スキャンなしで置いた飲料があります</h4><span>3段目</span></div></div><div class="map">${Array.from({length:8},(_,i)=>`<i class="${i===5?'r':''}"></i>`).join('')}</div><div class="lane r"><img src="${D('tea')}"><img src="${D('tea')}"><img src="${D('sports')}"></div><div class="fixtx">手前の1本を取り出して、スキャンしてから入れ直してください</div>`;
+const UNDO=`<div class="ph"><div class="th"><img src="${D('coffee')}"></div><div><h4>この飲料を入れたレーン</h4><span><b style="color:#171717">+2</b>　16:10</span></div></div><div class="map">${Array.from({length:8},(_,i)=>`<i class="${i===2?'k':i===5?'r':''}"></i>`).join('')}</div><div class="lane"><img src="${D('coffee')}"><img src="${D('coffee')}"><img class="o" src="${D('coffee')}"><img class="o" src="${D('coffee')}"></div><div class="foot">2本を選択中 <span style="width:1px;height:24px;background:#525252"></span><b>取り消す</b></div>`;
+const robot=`<div class="robot">⇅ ロボットを上下に動かす</div>`;
+const F=(l,r,cls='')=>`<div class="wrap"><div class="f ${cls}">${HD}<div class="bd">${l}${r}</div></div></div>`;
+const R=(inner,cls='')=>`<div class="right ${cls}">${inner}</div>`;
+const S=['何も選んでいない','赤いレーン（自動で出る）','赤いレーンが残ったまま、取り消しを開いた'];
+const V=[
+['1. 行の選択にそろえる（左が主）',
+ '右に出ているものは、いつも左の「選ばれた行」と対応する。赤いレーンも、出たら自動でその行が選ばれる（赤い行が濃くなる）。取り消しを開くと選択がそちらに移り、赤い行を押せば戻る。何も選んでいないときだけ、右に入れる飲料のリスト。閉じるは同じ行をもう一度押す',
+ [F(left(''),R(robot+LIST)),F(left('err',{errChev:1}),R(ERR)),F(left('put',{errChev:1}),R(UNDO))]],
+['2. 右に「×」を付ける（戻り先は常にリスト）',
+ '左の行を押す／赤いレーンが起きると、右の中身が替わり、右上に×が出る。×を押すとリストに戻る（赤いレーンは直るまで、左の赤い行を押せばまた開く）。リストのときだけ×がないので、リストが「基本の状態」だと分かる',
+ [F(left(''),R(robot+LIST)),F(left('err',{errChev:1}),R('<div class="x">×</div>'+ERR)),F(left('put',{errChev:1}),R('<div class="x">×</div>'+UNDO))]],
+['3. 右の上にタブ（今ある中身を全部並べる）',
+ '右の欄の上に、今出せる中身をタブで並べる。いつもあるのは「入れる飲料」。赤いレーンや取り消しが出るとタブが増える。どこに切り替えられるかが一目で分かる。左の行を押しても、対応するタブが選ばれる',
+ [F(left(''),R(`<div class="tabs"><span class="tab on">入れる飲料</span></div>`+LIST)),
+  F(left('err',{errChev:1}),R(`<div class="tabs"><span class="tab">入れる飲料</span><span class="tab on"><span class="w">⚠</span> レーン</span></div>`+ERR)),
+  F(left('put',{errChev:1}),R(`<div class="tabs"><span class="tab">入れる飲料</span><span class="tab"><span class="w">⚠</span> レーン</span><span class="tab on"><img src="${D('coffee')}"> 取り消し</span></div>`+UNDO))]],
+['4. 重なる層（リストの上に重ねる）',
+ 'リストは一番下の層。赤いレーンや取り消しは、その上に上から少しずらした「板」として重なり、下のリストが縁から見える。取り消しを開くと赤いレーンの板の上にさらに重なる。閉じる（×）と1枚ずつ下が見える',
+ [F(left(''),R(robot+LIST)),
+  F(left('err',{errChev:1}),R(`<div class="under">${LIST}</div><div class="layer"><div class="x" style="top:12px">×</div>${ERR}</div>`)),
+  F(left('put',{errChev:1}),R(`<div class="under">${LIST}</div><div class="layer" style="inset:14px 14px 0 14px;opacity:1"><div style="opacity:.35">${ERR}</div></div><div class="layer" style="inset:30px 6px 0 30px"><div class="x" style="top:12px">×</div>${UNDO}</div>`))]],
+['5. 左の行と右の欄をつなげる（Autail 寄り）',
+ '選ばれた行が右の欄と地続きに見える（行の右の線が消え、左に太い線。赤いレーンは赤い線）。右の欄の左にも同じ色の線。何も選んでいないときは線がなく、右はリスト。どの行の中身かが線でつながる',
+ [F(left(''),R(robot+LIST),'conn'),
+  F(left('err',{errChev:1}),R('<span class="edge r"></span>'+ERR),'conn'),
+  F(left('put',{errChev:1}),R('<span class="edge"></span>'+UNDO),'conn')]],
+];
+const only=+new URLSearchParams(location.search).get('v');
+document.body.innerHTML=V.map((x,i)=>[x,i]).filter(([,i])=>!only||i===only-1).map(([x])=>x).map(([h,p,fs],i)=>`<div class="v" id="v${i+1}"><h2>${h}</h2><p>${p}</p><div class="row3">${fs.map((f,j)=>`<div class="cell"><div class="st">${S[j]}</div>${f}</div>`).join('')}</div></div>`).join('');
+</script>
+</body></html>

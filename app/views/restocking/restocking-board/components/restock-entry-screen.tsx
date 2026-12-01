@@ -189,7 +189,7 @@ export function RestockEntryScreen({
  * (staff are already restocking it, so why it comes first no longer matters).
  * A drink the list wants no more of says so instead, with nowhere to go.
  */
-function EntryRow({
+export function EntryRow({
   item,
   order,
   scanned,
@@ -219,7 +219,7 @@ function EntryRow({
       <span className="w-8 text-center text-xl font-bold text-secondary">
         {order}
       </span>
-      <ProductThumb className="h-16 w-8" sku={skuById.get(skuId)} />
+      <ProductThumb equalArea className="h-16 w-8" sku={skuById.get(skuId)} />
       <div className="min-w-0">
         {/* Two lines, not one: beside the take-out list the row is half as wide. */}
         <p className="line-clamp-2 text-xl/tight font-bold text-primary">
@@ -235,7 +235,10 @@ function EntryRow({
       </div>
       {/* Beside the display shelf's level: how many to bring for it. */}
       <p className="text-xl font-bold whitespace-nowrap text-primary">
-        {item && t("restockEntryCount", { count: item.neededCount })}
+        {/* A drink at its count keeps its row with no count (Yotaro 2026-11-29). */}
+        {item &&
+          item.neededCount > 0 &&
+          t("restockEntryCount", { count: item.neededCount })}
       </p>
       {typeof scanned === "function" ? (
         <Button
@@ -299,7 +302,7 @@ function TakeOutRow({
   const words = useGuideWords(skuById)
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-lg border-2 border-default bg-default p-3">
-      <ProductThumb className="h-16 w-8" sku={skuById.get(item.skuId)} />
+      <ProductThumb equalArea className="h-16 w-8" sku={skuById.get(item.skuId)} />
       <div className="min-w-0">
         <p className="truncate text-xl font-bold text-primary">
           {words.name(item.skuId)}

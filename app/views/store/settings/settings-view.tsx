@@ -4,6 +4,7 @@ import {
   BadgeInfo,
   Clock,
   Download,
+  Globe2,
   RefreshCw,
   ShieldCheck,
   StoreIcon,
@@ -15,6 +16,7 @@ import type { Store } from "~/api/opm/schemas"
 import { Button, ChoiceCard, Combobox, NumberField, ToggleGroup } from "~/core"
 import { getLocalizedStoreName } from "~/model/sku"
 import type { BusyAction } from "~/types/busy-action"
+import { LANGUAGES, type Language } from "~/utils/i18n"
 
 import { SettingsSection } from "./components/settings-section"
 import { refreshPwaContent } from "./utils/pwa-refresh"
@@ -37,6 +39,7 @@ export function SettingsView({
   onOpenAccount,
   onStoreChange,
   onIdleTimeoutChange,
+  onLanguageChange,
 }: {
   appVersion: string
   busyAction: BusyAction
@@ -54,6 +57,8 @@ export function SettingsView({
   onOpenAccount: () => void
   onStoreChange: (storeId: string) => void
   onIdleTimeoutChange: (timeoutMs: number) => void
+  /** Moved here from the header to make room for the curtain button. */
+  onLanguageChange: (language: Language) => void
 }) {
   const { i18n, t } = useTranslation(["app", "common"])
 
@@ -141,6 +146,26 @@ export function SettingsView({
                 {t("common:actions.refresh")}
               </Button>
             </div>
+          </SettingsSection>
+
+          <SettingsSection
+            icon={<Globe2 className={SECTION_ICON_CLASS} />}
+            title={t("common:entity.language", { count: 1 })}
+          >
+            <ToggleGroup
+              className="flex flex-wrap justify-end gap-2"
+              itemClassName={(selected) =>
+                selected
+                  ? "h-12 min-w-24 rounded-md bg-primary px-4 text-base font-bold text-on-primary"
+                  : "h-12 min-w-24 rounded-md border border-strong bg-default px-4 text-base font-bold text-primary"
+              }
+              options={LANGUAGES.map((item) => ({
+                value: item.code,
+                label: item.nativeLabel,
+              }))}
+              value={i18n.language}
+              onValueChange={(value) => onLanguageChange(value as Language)}
+            />
           </SettingsSection>
 
           <SettingsSection

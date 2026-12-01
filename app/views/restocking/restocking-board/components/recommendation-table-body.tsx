@@ -30,7 +30,7 @@ export function RecommendationTableBody({
         role="alert"
       >
         <TriangleAlert className="size-7 text-error" />
-        <p className="text-sm/snug font-bold text-primary">
+        <p className="text-base/snug font-bold text-primary">
           {t("recommendationListUnavailable")}
         </p>
         <Button
@@ -50,7 +50,7 @@ export function RecommendationTableBody({
   if (rows.length === 0 && loading) {
     return (
       <p
-        className="flex min-h-56 items-center justify-center gap-3 text-sm font-bold text-secondary"
+        className="flex min-h-56 items-center justify-center gap-3 text-base font-bold text-secondary"
         role="status"
       >
         <Loader2 className="size-6 animate-spin" />
@@ -61,7 +61,7 @@ export function RecommendationTableBody({
 
   if (rows.length === 0) {
     return (
-      <p className="grid min-h-56 place-items-center text-center text-sm font-bold text-secondary">
+      <p className="grid min-h-56 place-items-center text-center text-base font-bold text-secondary">
         {t("recommendationListEmpty")}
       </p>
     )

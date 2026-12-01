@@ -22,6 +22,7 @@ import { usePulsePhase } from "./use-pulse-phase"
  * to fill are: still to do, not now.
  */
 export function GuideShelfFront({
+  beam = false,
   cabinet,
   fix = false,
   flash,
@@ -32,6 +33,12 @@ export function GuideShelfFront({
   targetCellId,
   targetRow,
 }: {
+  /**
+   * 5174's red lane (Yotaro 2026-11-19): no zoom frame and no faded rows, as
+   * the drinks around the lane are what staff find it by; the target row is
+   * where the band to the lane's contents starts (`data-beam-source`).
+   */
+  beam?: boolean
   cabinet: LayoutCabinet
   /** The target is a red lane to put right, not a lane to fill. */
   fix?: boolean
@@ -62,6 +69,7 @@ export function GuideShelfFront({
             <div aria-hidden className="shrink-0 border-t-4 border-strong" />
           )}
           <div
+            data-beam-source={beam && row.row === targetRow ? "" : undefined}
             className={cn(
               "flex min-h-0 flex-1",
               small ? "gap-px rounded-md p-px" : "gap-1 p-2",
@@ -70,10 +78,13 @@ export function GuideShelfFront({
                   ? "bg-success-subtle"
                   : // a step darker than the app grey, to stand out from across the walk-in
                     "bg-[#c4c4c4]"
-                : "opacity-25"
+                : !beam && "opacity-25"
             )}
           >
-            {groupZoomLanes(row.cells, small ? undefined : targetCellId).map(
+            {groupZoomLanes(
+              row.cells,
+              small || beam ? undefined : targetCellId
+            ).map(
               (part) => {
                 const lanes = part.cells.map((cell) => (
                   <GuideLane
@@ -192,7 +203,7 @@ function GuideLane({
         />
       )}
       {skuId && !unused && !small && (
-        <ProductThumb
+        <ProductThumb equalArea
           className="h-[85%] w-full object-cover mix-blend-multiply"
           sku={skuById.get(skuId)}
         />

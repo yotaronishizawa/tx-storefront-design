@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>レーンの描き方 5案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;padding:12px 24px}
+.v{display:grid;grid-template-columns:270px 1fr;align-items:center;gap:16px;padding:8px 0;border-bottom:1px solid #ddd}
+.v h3{font-size:19px;font-weight:800}
+.v p{font-size:15px;color:#555;margin-top:2px;line-height:1.4}
+.card{position:relative;display:flex;align-items:stretch;gap:14px;height:128px;border:3px solid #171717;border-radius:12px;background:#fff;padding:10px 14px 5px}
+.n{font-size:30px;font-weight:800;align-self:center;white-space:nowrap}
+.end{font-size:17px;font-weight:700;color:#6b6b6b;align-self:flex-end;padding-bottom:6px}
+.lane{position:relative;flex:1;min-width:0}
+.floor{position:absolute;left:0;right:0;bottom:0;height:7px;background:#171717;border-radius:0 0 3px 3px}
+.plate{position:absolute;left:0;right:0;bottom:7px;height:30%;background:#d3d6da;border:3px solid #9ba1a7;border-radius:4px;clip-path:polygon(0 45%,22% 0,100% 0,100% 100%,0 100%)}
+.slots{position:absolute;inset:0 0 7px 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:100%;align-items:end}
+.slot{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 2px}
+.slot img{max-width:100%;object-fit:contain;object-position:bottom;mix-blend-mode:multiply;position:relative;z-index:1}
+.old img{opacity:.3}
+.sel{outline:3px solid #171717;outline-offset:-3px;border-radius:6px}
+.ck{position:absolute;top:2px;right:2px;z-index:3;width:24px;height:24px;border-radius:50%;background:#171717;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.acts{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;padding:0 18px;border-radius:8px;font-size:18px;font-weight:700;border:2px solid #d4d4d4;background:#fff;white-space:nowrap}
+.btn.p{background:#f5c33b;border-color:#f5c33b}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+// front -> back. this visit's 2L water and tea at the front; coffee cans were there.
+const lane=[['water','new',true],['tea','new',false],['coffee','old'],['coffee','old'],['coffee','old']];
+const H={water:1,tea:0.72,coffee:0.46};
+const acts=`<div class="acts"><div class="btn p">1本を取り消す</div><div class="btn">やめる</div></div>`;
+const card=(inner,n='5本')=>`<div class="card"><span class="n">${n}</span><span class="end">手前</span><div class="lane">${inner}</div><span class="end">奥</span>${acts}</div>`;
+const plate=`<div class="plate"></div><div class="floor"></div>`;
+const img=(d,s='')=>`<img style="height:${Math.round(H[d]*100)}px;${s}" src="${D(d)}">`;
+const V=[];
+// 1: eight equal places
+V.push(['1. 8等分の場所に収める','レーンを8本分に分け、1本ずつ収める。奥の空きが空きとして見える。選んだら黒枠＋チェック',
+ card(plate+`<div class="slots">${Array.from({length:8},(_,i)=>{const x=lane[i];if(!x)return '<div class="slot"></div>';const [d,k,on]=x;return `<div class="slot ${k==='old'?'old':''} ${on?'sel':''}">${img(d)}${on?'<span class="ck">✓</span>':''}</div>`}).join('')}</div>`)]);
+// 2: slots with ticks, chosen lifted up
+V.push(['2. 板に8つの目盛り・選んだら持ち上がる','板に区切りを描いて8本入ると分かる。選んだ飲料は上に浮く（抜く動きの絵）。枠なし',
+ card(`<div class="plate"></div>${Array.from({length:7},(_,i)=>`<span style="position:absolute;bottom:7px;left:${(i+1)*12.5}%;width:2px;height:22%;background:#9ba1a7;z-index:2"></span>`).join('')}<div class="floor"></div><div class="slots">${Array.from({length:8},(_,i)=>{const x=lane[i];if(!x)return '<div class="slot"></div>';const [d,k,on]=x;return `<div class="slot ${k==='old'?'old':''}">${img(d,on?'transform:translateY(-22px)':'')}</div>`}).join('')}</div>`)]);
+// 3: packed to the front, real proportions
+V.push(['3. 隙間なく手前に詰める（実物の比率）','実物と同じく手前に詰めて並べ、8本で板がいっぱいになる大きさ。選んだ飲料の下に黒い線',
+ card(plate+`<div style="position:absolute;inset:0 0 7px 0;display:flex;align-items:flex-end">${lane.map(([d,k,on])=>`<div style="position:relative;width:${d==='coffee'?9:13}%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">${img(d,`max-width:100%;${k==='old'?'opacity:.3':''}`)}${on?'<span style="position:absolute;bottom:-12px;left:8%;right:8%;height:5px;background:#171717;border-radius:3px;z-index:3"></span>':''}</div>`).join('')}</div>`)]);
+// 4: top view
+V.push(['4. 上から見た図','レーンを上から見て丸を8つ。何本入る・何本空きかが一目。写真は丸の中に小さく。選んだ丸は黒い縁',
+ `<div class="card" style="height:110px"><span class="n">5本</span><span class="end" style="align-self:center">手前</span><div style="flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:center;border:3px solid #9ba1a7;border-radius:10px;padding:6px;background:#eef0f2">${Array.from({length:8},(_,i)=>{const x=lane[i];if(!x)return '<div style="aspect-ratio:1;border-radius:50%;border:2px dashed #c4c4c4"></div>';const [d,k,on]=x;return `<div style="aspect-ratio:1;border-radius:50%;background:#fff;border:${on?'4px solid #171717':'2px solid #d4d4d4'};display:flex;align-items:center;justify-content:center;overflow:hidden;${k==='old'?'opacity:.35':''}"><img style="height:80%;mix-blend-mode:multiply" src="${D(d)}"></div>`}).join('')}</div><span class="end" style="align-self:center">奥</span>${acts}</div>`]);
+// 5: this visit's in color, the rest as grey shapes
+V.push(['5. 8等分＋もとからある飲料は灰色の形だけ','今回入れた飲料だけ写真、もとからある飲料は灰色の影。選べるものと選べないものの差がはっきり',
+ card(plate+`<div class="slots">${Array.from({length:8},(_,i)=>{const x=lane[i];if(!x)return '<div class="slot"></div>';const [d,k,on]=x;return `<div class="slot ${on?'sel':''}">${k==='old'?img(d,'filter:grayscale(1) brightness(1.6) contrast(.4)'):img(d)}${on?'<span class="ck">✓</span>':''}</div>`}).join('')}</div>`)]);
+document.body.innerHTML=V.map(([h,p,c])=>`<div class="v"><div><h3>${h}</h3><p>${p}</p></div><div>${c}</div></div>`).join('');
+</script>
+</body></html>

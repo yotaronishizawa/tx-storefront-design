@@ -17,6 +17,7 @@ import {
   useRequestRestockingStart,
   useRestockEntryPlan,
   useRestockGuide,
+  useRestockPaneList,
   useRestockingLaneAdditions,
   useRestockingPlacement,
   useRestockingResumeOnEntry,
@@ -90,6 +91,7 @@ export default function RestockingPage() {
   const guide = useRestockGuide(isRequestInProgress(restockRequest))
   useWiSimBridge(guide, stockBoard)
   const entryItems = useRestockEntryPlan()
+  const paneItems = useRestockPaneList()
 
   return (
     <>
@@ -102,6 +104,7 @@ export default function RestockingPage() {
         errorLaneIds={errorLaneIds}
         isMisplacedSku={(skuId) => misplacedStock.skuIds.has(skuId)}
         laneAddedCounts={laneAdditions.countsByLaneId}
+        lastScanAt={laneAdditions.lastScan?.scannedAt ?? ""}
         laneDrawerId={laneDrawer.laneDrawerId}
         laneMarks={laneDrawer.laneMarks}
         laneSwitchPromptOpen={laneDrawer.switchPromptOpen}
@@ -115,6 +118,7 @@ export default function RestockingPage() {
         restockRequest={restockRequest}
         guide={guide}
         entryItems={entryItems}
+        paneItems={paneItems}
         focusedCell={focusedCell}
         selectedCell={selectedCell}
         selectedCellScrollSignal={selectedCellScrollSignal}

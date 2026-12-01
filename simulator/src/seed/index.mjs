@@ -1,9 +1,7 @@
-import { isRestockStudy } from "../study.mjs"
 import { randomUUID } from "../utils/id.mjs"
 import {
   applyStudyDisplayLevels,
   createDisplayLocations,
-  createStockLocations,
   createStudyStockLocations,
   createStudyStockSpec,
   STUDY_NEEDED_COUNTS,
@@ -26,21 +24,17 @@ export function createState() {
       { index: 2, maxPosX: 1.8, minPosX: 0.4 },
     ],
   }
-  const study = isRestockStudy()
-  const stockSpec = study
-    ? createStudyStockSpec()
-    : {
-        cabinets: [{ index: 1, curtainId: 0 }],
-        shelfCabinets: [{ index: 1, origin: { y: 0 } }],
-      }
+  // Three stock cabinets either way (Yotaro 2026-11-25): the current
+  // restocking screen (`?restockStudy=0`) needs drinks put in more than one
+  // cabinet, as a walk-in holds up to three.
+  const stockSpec = createStudyStockSpec()
   // The last SKU is left off the display shelf so the stock shelf has a misplaced drink.
   const displayLocations = createDisplayLocations(skus.slice(0, -1))
-  if (study) {
-    applyStudyDisplayLevels(displayLocations, skus)
-  }
-  const stockLocations = study
-    ? createStudyStockLocations()
-    : createStockLocations(skus)
+  // The display levels and the asks of the study in both (Yotaro
+  // 2026-11-27): the current screen's right side now lists the drinks to put
+  // in with the display shelf's level, as "飲料を見る" does.
+  applyStudyDisplayLevels(displayLocations, skus)
+  const stockLocations = createStudyStockLocations()
 
   return {
     // `SetCabinetInfo` layouts, keyed `display-<index>` / `stock-<index>`.
@@ -77,11 +71,7 @@ export function createState() {
     // Manual jobs by id: the published context and its `PnpJobResult`.
     manualJobs: {},
     displaySpec,
-    recommendationCounts: study
-      ? createStudyRecommendationCounts(stockLocations)
-      : Object.fromEntries(
-          skus.slice(0, 8).map((sku, index) => [sku.id, 18 - index])
-        ),
+    recommendationCounts: createStudyRecommendationCounts(stockLocations),
     // What `GetSkuRecommendations` answers: the list, `null` (a store OPM has
     // no recommendations document for yet) or `{ recommendations: null }`.
     recommendationsAnswer: "list",

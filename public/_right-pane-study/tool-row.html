@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>ロボットの行 5案</title>
+<style>
+/* Only DS tokens (app/app.css): bg default #fff / subtle #f5f5f5 / muted #e5e5e5 / inverse #262626,
+   text primary #171717 / secondary #525252 / disabled #a3a3a3, border default #e5e5e5 / control rgb(0 0 0/20%),
+   primary #f5c000 / on-primary #3d2f00, radius lg 12px / xl 16px, shadow-dialog 0 8px 32px rgb(0 0 0/16%). */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans",sans-serif;color:#171717;background:#d9d9d9;padding:20px;width:1300px}
+.grid{display:grid;grid-template-columns:repeat(3,400px);gap:28px 30px}
+.v h2{font-size:22px;font-weight:700}
+.v p{font-size:18px;color:#525252;margin:4px 0 10px;line-height:1.45;min-height:104px}
+.f{width:400px;height:820px;background:#fff;display:flex;flex-direction:column;overflow:hidden;border-radius:6px}
+.hd{height:70px;flex:none;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;gap:10px;padding:0 20px}
+.pill{height:44px;padding:0 14px;border-radius:12px;background:#f5f5f5;display:flex;align-items:center;font-size:18px;font-weight:700}
+.bd{flex:1;display:flex;min-height:0}
+.left{width:192px;flex:none;border-right:2px solid #e5e5e5;display:flex;flex-direction:column;background:#fff}
+.left h3{font-size:20px;font-weight:700;padding:24px 16px 12px}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px 16px;border-bottom:2px solid #e5e5e5}
+.top img{height:112px;width:56px;object-fit:contain}
+.top b{font-size:34px;font-weight:700}.top b small{color:#a3a3a3}
+.lr{display:flex;align-items:center;gap:12px;height:68px;padding:0 16px;border-bottom:1px solid #e5e5e5}
+.lr img{height:56px;width:32px;object-fit:contain}
+.lr .n{margin-left:auto;font-size:22px;font-weight:700}.lr .n small{color:#a3a3a3}
+.lr .w{font-size:18px;font-weight:700;white-space:nowrap}
+.right{flex:1;background:#f5f5f5;padding:24px 16px;min-width:0;overflow:hidden}
+.title{font-size:30px;font-weight:700;line-height:1.25}
+/* floating section holding the two actions */
+.dock{margin-top:auto;background:#fff;box-shadow:0 -2px 4px rgb(0 0 0/25%);padding:12px;display:flex;flex-direction:column;gap:8px;position:relative}
+.done{height:60px;border-radius:12px;background:#f5c000;color:#3d2f00;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.row{display:flex;align-items:center;gap:6px;min-height:60px;padding:6px 8px;border-radius:12px}
+.row .tx{font-size:18px;font-weight:700;line-height:1.25;white-space:nowrap}
+.ic{width:32px;height:32px;flex:none;border-radius:16px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.ch{margin-left:auto;color:#a3a3a3;font-size:28px;line-height:1}
+/* variants */
+.r1{border:2px solid rgb(0 0 0/20%)}
+.r2{background:#f5f5f5}
+.r3 .ic{background:#262626;color:#fff;width:40px;height:40px;border-radius:20px}
+.r5 .ic{width:40px;height:40px;border-radius:12px;background:#fff;border:2px solid rgb(0 0 0/20%)}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const HD=`<div class="hd"><span class="pill">ホーム</span><span class="pill">接続済み</span></div>`;
+const REC=`<h3>補充の記録</h3><div class="top"><img src="${D('coffee')}"><b>1<small>/10</small></b></div>
+ <div class="lr"><img src="${D('cola')}"><span class="n">1<small>/0</small></span></div>
+ <div class="lr"><img src="${D('tea')}"><span class="w">取り出し</span><span class="n">−2</span></div>`;
+const RIGHT=`<div class="right"><div class="title">スキャナーで飲料をスキャンして、在庫棚に入れてください</div></div>`;
+const TX=`<span class="tx">ロボットを<br>上下に動かす</span>`;
+const F=row=>`<div class="f">${HD}<div class="bd"><div class="left">${REC}<div class="dock">${row}<div class="done">完了する</div></div></div>${RIGHT}</div></div>`;
+const V=[
+['② そのまま（比べるため）','枠も地もない行。押せると分かりにくい',F(`<div class="row"><span class="ic">⇅</span>${TX}</div>`)],
+['1. 押せる枠（DS の control の枠）','DS の「Button ではない押せるもの（カード・タイル・行）の枠」= 2px の control 色。押せるものの見た目をアプリ中で1つにそろえるための枠なので、既に覚えた読み方を使える',F(`<div class="row r1"><span class="ic">⇅</span>${TX}</div>`)],
+['2. 灰色の地（bg-subtle）','枠ではなく面で囲む。ボタンほど強くなく、地のある塊として押せそうに見える。白い「完了する」の面とは色で分かれる',F(`<div class="row r2"><span class="ic" style="background:#fff">⇅</span>${TX}</div>`)],
+['3. 黒い丸のアイコン（bg-inverse）','行はそのまま、アイコンだけを黒い丸にして目を引く。操作の入口だとアイコンが言う。黒はヘッダーの状態などでも使っているので、意味が重ならないか確認が要る',F(`<div class="row r3"><span class="ic">⇅</span>${TX}</div>`)],
+['4. 右に矢印（›）','iPad の設定の行と同じく、右端の矢印で「押すと開く」を示す。押すと上下の操作が開くので、矢印の意味と合う。幅が足りないのでアイコンは外した。矢印は薄い灰色（text-disabled）',F(`<div class="row">${TX}<span class="ch">›</span></div>`)],
+['5. アイコンだけを押せる四角に','アイコンを control の枠の四角にして、そこが押せる部品に見えるようにする。文字はその説明として横に置く（行全体を押せる）',F(`<div class="row r5"><span class="ic">⇅</span>${TX}</div>`)],
+];
+document.body.innerHTML=`<div class="grid">${V.map(([h,p,f])=>`<div class="v"><h2>${h}</h2><p>${p}</p>${f}</div>`).join('')}</div>`;
+</script>
+</body></html>

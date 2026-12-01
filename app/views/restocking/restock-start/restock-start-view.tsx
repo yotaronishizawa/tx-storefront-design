@@ -2,8 +2,6 @@ import { useEffect, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { CloseCountdown } from "~/components/feedback/close-countdown"
-import { HangIpadPicture } from "~/components/robot/hang-ipad-picture"
 import { RobotStatusColumn } from "~/components/robot/robot-status-column"
 import { WalkInCard } from "~/components/robot/walk-in-card"
 import { StatusList } from "~/core"
@@ -16,19 +14,15 @@ const RULE_SECONDS = 4
 
 /**
  * Starting a restock, on the walk-in screen's frame: the robot's status on
- * the left as there, and on the right the same card in two steps. While the
- * robot stops, the rules one at a time; once it has stopped, the iPad to
- * take in and when the restocking screen follows. The step beside the title
- * moves on, so the card reads as the next step, not another card.
+ * the left as there, and on the right the rules one at a time while the
+ * robot stops. Once it has stopped, the restocking screen opens straight
+ * away; there is no "take the iPad in" step (Yotaro 2026-11-10).
  */
 export function RestockStartView({
-  carrySeconds,
   robotParked,
   shelvesSet,
   statusLabel,
 }: {
-  /** How long the iPad request stays before the restocking screen opens. */
-  carrySeconds: number
   /** At its stop position; done from the start when it was already parked. */
   robotParked: boolean
   /** The shelves' angle is set, and restocking has started. */
@@ -73,29 +67,7 @@ export function RestockStartView({
           moving={!robotParked}
           resting={robotParked}
         />
-        {stopped ? (
-          <WalkInCard
-            aside={<StepMarker current={2} total={2} />}
-            caption={
-              <p className="text-lg text-secondary">
-                {t("restockStart.hangCaption")}
-              </p>
-            }
-            footer={
-              <div className="flex justify-center">
-                <CloseCountdown
-                  label={(seconds) => t("restockStart.toListIn", { seconds })}
-                  seconds={carrySeconds}
-                />
-              </div>
-            }
-            title={t("restockStart.carryInTitle")}
-          >
-            <HangIpadPicture className="h-56 w-auto text-primary" />
-          </WalkInCard>
-        ) : (
-          <RulesCard />
-        )}
+        <RulesCard />
       </div>
     </section>
   )
@@ -142,7 +114,6 @@ function RulesCard() {
 
   return (
     <WalkInCard
-      aside={<StepMarker current={1} total={2} />}
       caption={<p className="text-xl font-bold">{rule.caption}</p>}
       footer={
         <span aria-hidden className="flex justify-center gap-2">
@@ -171,24 +142,5 @@ function RulesCard() {
         ))}
       </div>
     </WalkInCard>
-  )
-}
-
-function StepMarker({ current, total }: { current: number; total: number }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2 pt-2 text-base text-secondary">
-      {Array.from({ length: total }, (_, index) => (
-        <span
-          key={index}
-          className={cn(
-            "h-1.5 w-8 rounded-full",
-            index < current ? "bg-inverse" : "bg-muted"
-          )}
-        />
-      ))}
-      <span className="ml-1">
-        {current} / {total}
-      </span>
-    </div>
   )
 }

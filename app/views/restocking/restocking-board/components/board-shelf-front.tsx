@@ -89,7 +89,7 @@ function BoardLane({
       onClick={() => onSelect(cell.id)}
     >
       {skuId && !unused && (
-        <ProductThumb className="h-[80%] w-full" sku={skuById.get(skuId)} />
+        <ProductThumb equalArea className="h-[80%] w-full" sku={skuById.get(skuId)} />
       )}
       {mixed && !unused && (
         <span

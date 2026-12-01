@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
 import { ROUTES } from "~/config/routes"
-import { announceCarryIn, useRestockingActions } from "~/domains/restocking"
+import { useRestockingActions } from "~/domains/restocking"
 import {
   beginRobotStopWatch,
   endRobotStopWatch,
@@ -12,14 +12,12 @@ import {
 } from "~/domains/robot"
 import { RestockStartView } from "~/views/restocking/restock-start"
 
-/** How long "take the iPad in" stays before the restocking screen opens. */
-const CARRY_IN_SECONDS = 6
-
 /**
  * The restock study's start, straight from Home: no rules popup and nothing
  * to tick. Opening it starts restocking, which stops the robot and tilts the
- * shelves; once both are done it asks staff to take the iPad in, then opens
- * the restocking screen by itself. A start that fails goes back to Home.
+ * shelves; once both are done it opens the restocking screen by itself, with
+ * no "take the iPad in" step (Yotaro 2026-11-10: the iPad stays outside). A
+ * start that fails goes back to Home.
  */
 export default function RestockStartPage() {
   const { t } = useTranslation("app")
@@ -49,17 +47,12 @@ export default function RestockStartPage() {
   const stopped = started && robotParked
   useEffect(() => {
     if (!stopped) return
-    announceCarryIn()
-    const timer = window.setTimeout(() => {
-      endRobotStopWatch()
-      void navigate(ROUTES.restocking().pathname)
-    }, CARRY_IN_SECONDS * 1000)
-    return () => window.clearTimeout(timer)
+    endRobotStopWatch()
+    void navigate(ROUTES.restocking().pathname)
   }, [navigate, stopped])
 
   return (
     <RestockStartView
-      carrySeconds={CARRY_IN_SECONDS}
       robotParked={robotParked}
       shelvesSet={started}
       statusLabel={t(

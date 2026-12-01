@@ -6,8 +6,7 @@ import type { RecommendationRow } from "~/model/shelf"
 import { getLocalizedSkuName } from "~/model/sku"
 import { cn } from "~/utils/cn"
 
-export const RECOMMENDATION_GRID =
-  "grid grid-cols-[minmax(0,1fr)_50px_50px_50px] xl:grid-cols-[minmax(0,1fr)_56px_56px_56px]"
+export const RECOMMENDATION_GRID = "grid grid-cols-[minmax(0,1fr)_10rem]"
 
 /** A `highlighted` row is the scanned drink's and scrolls into view; it turns red once none are needed. */
 export function RecommendationRowCard({
@@ -33,30 +32,24 @@ export function RecommendationRowCard({
       aria-current={highlighted || undefined}
       className={cn(
         RECOMMENDATION_GRID,
-        "min-h-12 items-center overflow-hidden rounded-md px-1.5 text-center text-base font-normal",
+        "min-h-20 items-center overflow-hidden rounded-md px-3 text-center text-xl font-bold",
         background
       )}
       role="row"
     >
       <div
-        className="grid min-w-0 grid-cols-[24px_minmax(0,1fr)] items-center gap-1.5 py-0.5 pr-1 text-left xl:grid-cols-[28px_minmax(0,1fr)]"
+        className="grid min-w-0 grid-cols-[32px_minmax(0,1fr)] items-center gap-3 py-2 pr-2 text-left"
         role="cell"
       >
-        <ProductThumb className="h-10 w-6 xl:w-7" sku={row.sku} />
-        <span className="line-clamp-2 min-w-0 text-xs/tight font-medium xl:text-xs/tight">
+        <ProductThumb equalArea className="h-16 w-8" sku={row.sku} />
+        <span className="line-clamp-2 min-w-0 text-xl/tight font-bold">
           {getLocalizedSkuName(row.sku, i18n.language) || row.skuId}
         </span>
       </div>
-      <span className="border-l border-default" role="cell">
-        {row.recommendationCount}
-      </span>
-      <span className="border-l border-default" role="cell">
-        {row.currentCount}
-      </span>
       <span
         className={cn(
           "border-l border-default",
-          row.neededCount > 0 && "font-bold"
+          row.neededCount === 0 && "font-normal text-secondary"
         )}
         role="cell"
       >

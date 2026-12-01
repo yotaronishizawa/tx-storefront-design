@@ -202,8 +202,14 @@ function toCabinet(cabinet) {
 // OPM's `CheckIfCanRemoveSku` as a `RemoveSkusFromStockResult`, which
 // `RemoveSkusFromStock` runs after validating the removals and before reading
 // the lane, including the study simulator queued-job condition.
+const STUDY_UNDO_WHILE_RESTOCKING = true
+
 function removalRefusal() {
+  // Restock study (Yotaro 2026-11-25): bottles put in this visit can be undone
+  // without pausing. Real OPM still refuses here (6); the app only sends a
+  // removal while restocking for bottles of this visit.
   if (
+    !STUDY_UNDO_WHILE_RESTOCKING &&
     findRequest(state.currentRestockingId)?.status === REQUEST_STATUS.inProgress
   ) {
     return 6

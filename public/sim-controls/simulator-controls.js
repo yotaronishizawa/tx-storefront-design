@@ -11,6 +11,7 @@ let verified = false;
 let sending = false;
 let reading = false;
 
+let selectedCabinet = 1;
 let selectedRow = 1;
 let selectedLaneId = FIXTURE.lanes[0].id;
 const mutations = Array.from(document.querySelectorAll('[data-mutation]'));
@@ -30,15 +31,26 @@ function updateButtons() {
   $('refresh').disabled = reading || sending;
   $('scan-hint').textContent = !verified ? tr('シミュレーターの接続を確認してください。', 'Check the simulator connection.') : tr(`送信するJAN：${selectedSku()?.eanCode ?? '—'}。RS作業中、または棚割で商品を変更する場所を選んでから送ってください。受付結果はReactで確認します。`, `JAN to send: ${selectedSku()?.eanCode ?? '—'}. Start RS, or select a face to change in the layout editor, then send the scan. Check acceptance in React.`);
 }
+// Which cabinet first, then the row (Yotaro 2026-11-25): the simulator's lanes
+// come from the React tab, so every cabinet it has can be chosen.
 function renderLanes() {
+  const cabinetTabs = $('cabinet-tabs'); cabinetTabs.replaceChildren();
+  const cabinets=[...new Set(FIXTURE.lanes.map(lane=>lane.cabinet))].sort((a,b)=>a-b);
+  if(!cabinets.includes(selectedCabinet))selectedCabinet=cabinets[0];
+  cabinets.forEach(cabinet=>{
+    const button=document.createElement('button');button.type='button';button.textContent=tr(`棚${cabinet}`, `Shelf ${cabinet}`);
+    button.setAttribute('aria-pressed',String(cabinet===selectedCabinet));
+    button.addEventListener('click',()=>{selectedCabinet=cabinet;const first=FIXTURE.lanes.find(lane=>lane.cabinet===cabinet&&lane.row===selectedRow)||FIXTURE.lanes.find(lane=>lane.cabinet===cabinet);selectedRow=first.row;selectedLaneId=first.id;renderLanes();});cabinetTabs.append(button);
+  });
+  const inCabinet=FIXTURE.lanes.filter(lane=>lane.cabinet===selectedCabinet);
   const tabs = $('row-tabs'); tabs.replaceChildren();
-  [...new Set(FIXTURE.lanes.map(lane=>lane.row))].sort((a,b)=>b-a).forEach(row=>{
+  [...new Set(inCabinet.map(lane=>lane.row))].sort((a,b)=>b-a).forEach(row=>{
     const button=document.createElement('button');button.type='button';button.textContent=tr(`${row}段目`, `Row ${row}`);
     button.setAttribute('aria-pressed',String(row===selectedRow));
-    button.addEventListener('click',()=>{selectedRow=row;selectedLaneId=FIXTURE.lanes.find(lane=>lane.row===row).id;renderLanes();});tabs.append(button);
+    button.addEventListener('click',()=>{selectedRow=row;selectedLaneId=inCabinet.find(lane=>lane.row===row).id;renderLanes();});tabs.append(button);
   });
   const tray=$('lanes');tray.replaceChildren();
-  FIXTURE.lanes.filter(lane=>lane.row===selectedRow).forEach(lane=>{
+  inCabinet.filter(lane=>lane.row===selectedRow).sort((a,b)=>a.lane-b.lane).forEach(lane=>{
     const button=document.createElement('button');button.type='button';button.className=lane.isBlackList?'excluded':'';
     button.setAttribute('aria-pressed',String(lane.id===selectedLaneId));button.setAttribute('aria-label',`${laneLabel(lane)}、${lane.id}`);
     const number=document.createElement('span');number.className='number';number.textContent=lane.lane;
@@ -88,6 +100,8 @@ async function refreshState() {
     const catalog=await request('/sim/catalog');
     const requiredRoutes=['GET /sim/state','POST /sim/scanner/scan','POST /sim/lane/add','POST /sim/lane/remove','POST /sim/scenario/stock-error','POST /sim/scenario/constraint-error','POST /sim/scenario/clear-errors','POST /sim/reset'];
     if(health.ok!==true || !Array.isArray(catalog.routes) || !requiredRoutes.every(route=>catalog.routes.includes(route)))throw new Error(tr('シミュレーターを確認できません。','Could not verify the simulator.'));
+    // The simulator's own lanes replace the fixture's, so every cabinet shows.
+    if(Array.isArray(catalog.laneInfo)&&catalog.laneInfo.length>0&&JSON.stringify(catalog.laneInfo)!==JSON.stringify(FIXTURE.lanes)){FIXTURE.lanes=catalog.laneInfo;if(!FIXTURE.lanes.some(lane=>lane.id===selectedLaneId)){selectedCabinet=FIXTURE.lanes[0].cabinet;selectedRow=FIXTURE.lanes[0].row;selectedLaneId=FIXTURE.lanes[0].id;}renderLanes();}
     if(!Array.isArray(catalog.skus)||!Array.isArray(catalog.lanes)||!FIXTURE.skus.every(sku=>catalog.skus.some(item=>item.id===sku.id&&item.eanCode===sku.eanCode))||!FIXTURE.lanes.every(lane=>catalog.lanes.includes(lane.id)))throw new Error(tr('商品・レーンのfixtureが一致しません。操作パネルを更新してください。','Product/lane fixtures differ. Refresh the control panel.'));
     const state=await request('/sim/state');
     if(typeof state.stockLocations!=='number'||!Array.isArray(state.requests))throw new Error(tr('状態応答の形式が一致しません。','Unexpected state response format.'));

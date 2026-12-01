@@ -4,6 +4,7 @@ import type { Sku } from "~/api/opm/schemas"
 import { ProductThumb } from "~/components/product/product-thumb"
 import {
   getCellDisplaySkuIds,
+  getColumnLabel,
   getRowNeighbours,
   isLocationUnused,
   type LayoutCabinet,
@@ -23,12 +24,15 @@ import { usePulsePhase } from "./use-pulse-phase"
 export function GuideLaneZoom({
   cabinet,
   fix = false,
+  numbered = false,
   skuById,
   tall = false,
   targetCellId,
 }: {
   cabinet: LayoutCabinet
   fix?: boolean
+  /** Each lane's number at its top (5174's right side, Yotaro 2026-11-17). */
+  numbered?: boolean
   skuById: Map<string, Sku>
   /** Fill the height it is given, with a larger "here": the guide's main picture. */
   tall?: boolean
@@ -37,11 +41,21 @@ export function GuideLaneZoom({
   const { t } = useTranslation("app")
   const { left, right } = getRowNeighbours(cabinet, targetCellId)
   const pulseRef = usePulsePhase(targetCellId)
+  const targetCell = cabinet.rows
+    .flatMap((row) => row.cells)
+    .find((cell) => cell.id === targetCellId)
   const target = fix
     ? cabinet.rows
         .flatMap((row) => row.cells)
         .find((cell) => cell.id === targetCellId)
     : undefined
+  const targetRow = cabinet.rows.find((row) =>
+    row.cells.some((cell) => cell.id === targetCellId)
+  )
+  const laneNumber = (cell?: LayoutCell) =>
+    numbered && cell && targetRow
+      ? getColumnLabel(cell, targetRow, "stock")
+      : undefined
   const fixSkuId = target
     ? (getCellDisplaySkuIds(target, skuById)[0] ?? "")
     : ""
@@ -56,12 +70,12 @@ export function GuideLaneZoom({
         fix ? "bg-error-subtle" : "bg-success-subtle"
       )}
     >
-      <NeighbourSlot cell={left} skuById={skuById} />
+      <NeighbourSlot cell={left} number={laneNumber(left)} skuById={skuById} />
       {/* The lanes are told apart by the two lines between them, as the
           shelf's lane dividers would. */}
       <div
         className={cn(
-          "flex min-w-32 flex-1 animate-pulse items-center justify-center border-x-2 border-strong",
+          "relative flex min-w-0 flex-1 animate-pulse items-center justify-center border-x-2 border-strong",
           fix
             ? "bg-error/40 p-3"
             : cn(
@@ -71,16 +85,21 @@ export function GuideLaneZoom({
         )}
         ref={pulseRef}
       >
+        <LaneNumber value={laneNumber(targetCell)} />
         {!fix ? (
           t("restockGuideZoomHere")
         ) : fixSkuId ? (
-          <ProductThumb
+          <ProductThumb equalArea
             className="h-[90%] w-full"
             sku={skuById.get(fixSkuId)}
           />
         ) : null}
       </div>
-      <NeighbourSlot cell={right} skuById={skuById} />
+      <NeighbourSlot
+        cell={right}
+        number={laneNumber(right)}
+        skuById={skuById}
+      />
     </div>
   )
 }
@@ -92,10 +111,12 @@ export function GuideLaneZoom({
  */
 function NeighbourSlot({
   cell,
+  number,
   skuById,
 }: {
   /** Undefined past the cabinet's edge. */
   cell?: LayoutCell
+  number?: number
   skuById: Map<string, Sku>
 }) {
   const unused = Boolean(cell?.location && isLocationUnused(cell.location))
@@ -105,7 +126,7 @@ function NeighbourSlot({
   return (
     <div
       className={cn(
-        "flex min-w-32 flex-1 items-center justify-center p-3",
+        "relative flex min-w-0 flex-1 items-center justify-center p-3",
         !cell
           ? "bg-(--border-color-strong)"
           : unused
@@ -113,8 +134,9 @@ function NeighbourSlot({
             : "bg-default"
       )}
     >
+      <LaneNumber value={number} />
       {skuId ? (
-        <ProductThumb className="h-[90%] w-full" sku={skuById.get(skuId)} />
+        <ProductThumb equalArea className="h-[90%] w-full" sku={skuById.get(skuId)} />
       ) : cell && !unused ? (
         <EmptyBottle />
       ) : null}
@@ -139,5 +161,17 @@ function EmptyBottle() {
     >
       <path d="M30 6h20v22c0 8 18 18 18 34v122a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10V62c0-16 18-26 18-34Z" />
     </svg>
+  )
+}
+
+/** A lane's number, small at its top left, as the shelf labels lanes. */
+function LaneNumber({ value }: { value?: number }) {
+  if (value === undefined) {
+    return null
+  }
+  return (
+    <span className="absolute top-2 left-3 text-lg font-bold text-secondary">
+      {value}
+    </span>
   )
 }

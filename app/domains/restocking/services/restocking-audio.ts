@@ -15,7 +15,11 @@ import {
 } from "~/model/shelf"
 import { AudioCues, playStoreAudioAfterCurrent } from "~/utils/audio"
 
-import { announceGuideOnPlacement } from "./restock-guide-voice"
+import {
+  announceGuideOnPlacement,
+  announceRestockComplete,
+  playConfirmNote,
+} from "./restock-guide-voice"
 
 const logger = createLogger("Restocking Audio")
 
@@ -135,11 +139,22 @@ export async function playRestockingRecommendationCountAudio({
   skuId: string
   stockLocations: ShelfLocation[]
 }): Promise<boolean> {
-  const count = getRecommendationCount(
-    phase,
-    recommendations[skuId],
-    countSku(stockLocations, skuId)
-  )
+  const target = recommendations[skuId]
+  const current = countSku(stockLocations, skuId)
+  // A drink with a count: "補充完了です" once, as the placement reaches it,
+  // and a short note for any scan or placement at or over it (Yotaro
+  // 2026-11-29). Drinks with no count keep Federico's cue.
+  if (target !== undefined && Number.isFinite(target)) {
+    if (phase === "placement" && current === target) {
+      announceRestockComplete()
+      return true
+    }
+    if (current >= target) {
+      playConfirmNote()
+      return true
+    }
+  }
+  const count = getRecommendationCount(phase, target, current)
   logger.debug("playing recommendation count", { count, phase, skuId })
   return onAudio(AudioCues.Count(count))
 }

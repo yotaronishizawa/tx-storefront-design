@@ -11,6 +11,7 @@ import {
 } from "react-router"
 
 import { IS_PRODUCTION } from "~/config/app"
+import { VoiceCaptionBar } from "~/components/prototype/voice-caption-bar"
 import { Button, Toast } from "~/core"
 import { useBlockBrowserZoom } from "~/hooks/use-block-browser-zoom"
 import { APP_BASE_PATH, assetHref } from "~/utils/asset-href"
@@ -64,7 +65,12 @@ export default function App() {
   useEffect(() => initializeStoreAudioPlayback(), [])
   useBlockBrowserZoom()
 
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      <VoiceCaptionBar />
+    </>
+  )
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

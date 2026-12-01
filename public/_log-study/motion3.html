@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>log motion 3</title>
+<style>
+:root{--red:#da352f;--t1:#171717;--t2:#737373;--t3:#a3a3a3;--line:#e5e5e5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans",system-ui,sans-serif;background:#f5f5f5;color:var(--t1);padding:24px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.step{font-size:20px;font-weight:700;height:28px;color:#525252}
+.wrap{display:flex;gap:40px}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.lbl{font-size:18px;font-weight:700;color:#525252}
+.panel{position:relative;width:208px;height:648px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.panel h2{font-size:20px;padding:20px 16px 8px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px 14px;border-bottom:2px solid var(--line);min-height:150px}
+.ph{flex-shrink:0;display:flex;align-items:center;justify-content:center;border:3px solid transparent;border-radius:10px;transition:border-color .25s}
+.ph img{object-fit:contain;display:block}
+.top .ph{width:62px;height:120px}.top .ph img{height:108px;width:54px}
+.scan .ph{border:3px dashed var(--t3)}
+.meta{display:flex;flex-direction:column;gap:6px;min-width:0}
+.name{font-size:20px;font-weight:800;white-space:nowrap}
+.scan .name{color:var(--t2)}
+.cnt{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;height:34px;overflow:hidden}
+.scan .cnt{color:var(--t3)}
+.t{font-size:18px;color:var(--t3);font-variant-numeric:tabular-nums;font-weight:500}
+.log{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid #eee;overflow:hidden}
+.row .ph{width:30px;height:48px;border:0}.row .ph img{height:46px;width:28px}
+.row .name{font-size:18px}
+.row .n{margin-left:auto;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.row.old{color:var(--t3)}.row.old img{opacity:.4;transition:opacity .6s}.row .name,.row .t{transition:color .6s}
+.row.err{background:#fdecea;transition:background .6s}.row{transition:background .6s}
+.mk{width:28px;display:flex;justify-content:center}
+.done{margin:auto 16px 16px;height:56px;border-radius:8px;background:#f5c000;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1);transform-origin:left center}
+.odo{display:inline-flex;flex-direction:column;transition:transform .45s cubic-bezier(.4,1.4,.5,1)}
+.odo span{height:34px;line-height:34px}
+.fly{position:absolute;z-index:5;pointer-events:none}
+</style></head><body>
+<div class="step" id="step"></div>
+<div class="wrap" id="wrap"></div>
+<script>
+// Round 3 (Yotaro 2026-11-20): one row per error; open = pale red, fixed =
+// the same row gone grey with a grey check.
+// Round 2 (Yotaro 2026-11-20): C chosen; the open error row gets a pale red
+// ground; two ways to show it fixed: a new row, or the row itself turning.
+// Scanning → restocked on the left panel, three ways (Yotaro 2026-11-20).
+// A: the top row changes where it is: the dashed frame goes, the count pops.
+// B: only the count rolls, as a meter does; the name changes at the first bottle.
+// C: A, and at the next scan the top row shrinks into the head of the log.
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const tri=c=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg>`;
+const chk=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>`;
+const chkG=chk.replace('#171717',new URLSearchParams(location.search).get('g')==='0'?'#a3a3a3':'#1f9d55');
+const BASE=[
+ {k:'err',d:'water',name:'エラー',t:'10:48'},
+ {k:'fixed',d:'tea',name:'解決',t:'10:47'},
+ {k:'old',d:'tea',name:'エラー',t:'10:44'},
+ {k:'put',d:'tea',name:'補充',n:'+2',t:'10:43'},
+ {k:'put',d:'water',name:'補充',n:'+3',t:'10:41'},
+];
+const rowHTML=e=>`<div class="row${e.k==='old'||e.k==='res'?' old':''}${e.k==='err'?' err':''}"><div class="ph"><img src="${D(e.d)}"></div>
+ <div class="meta" style="gap:0"><span class="name">${e.name}</span><span class="t">${e.t}</span></div>
+ ${e.k==='res'?`<span class="mk" style="margin-left:auto">${chkG}</span>`:e.k==='fixed'?`<span class="mk" style="margin-left:auto">${chk}</span>`:e.k==='old'?`<span class="mk" style="margin-left:auto">${tri('#a3a3a3')}</span>`:e.k==='err'?`<span class="mk" style="margin-left:auto">${tri('#da352f')}</span>`:`<span class="n">${e.n}</span>`}</div>`;
+
+function make(kind,label,fixWay){
+  const col=document.createElement('div');col.className='col';
+  col.innerHTML=`<div class="lbl">${label}</div><div class="panel"><h2>補充の記録</h2><div class="top"></div><div class="log"></div><div class="done">完了する</div></div>`;
+  document.getElementById('wrap').append(col);
+  const panel=col.querySelector('.panel'),top=col.querySelector('.top'),log=col.querySelector('.log');
+  let cur=null;
+  const odo=n=>`<span class="odo" style="transform:translateY(${-34*n}px)">${[0,1,2,3,4,5,6,7,8,9].map(i=>`<span>${i?'+'+i:'0'}</span>`).join('')}</span>`;
+  const drawTop=()=>{top.className='top'+(cur.n===0?' scan':'');
+    top.innerHTML=`<div class="ph"><img src="${D(cur.d)}"></div><div class="meta"><span class="t">${cur.t}</span><span class="name">${cur.n===0?'スキャン中':'補充'}</span><span class="cnt">${kind==='B'?odo(cur.n):(cur.n?'+'+cur.n:'0')}</span></div>`};
+  return {
+    reset(){log.innerHTML=(fixWay==='inplace'?BASE.filter(e=>e.k!=='fixed').map(e=>e.k==='old'?{...e,k:'res'}:e):BASE).map(rowHTML).join('');cur={d:'cola',t:'10:49',n:0};drawTop()},
+    put(){cur.n++;
+      if(kind==='B'){top.className='top'+(cur.n===0?' scan':'');top.querySelector('.name').textContent='補充';top.querySelector('.odo').style.transform=`translateY(${-34*cur.n}px)`;return}
+      drawTop();top.querySelector('.cnt').classList.add('pop')},
+    fix(){const r=log.querySelector('.row.err');if(!r)return;
+      if(fixWay==='inplace'){r.classList.remove('err');r.classList.add('old');r.querySelector('.mk').innerHTML=chkG;r.querySelector('.mk').animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:450,easing:'cubic-bezier(.3,1.6,.5,1)'});return}
+      r.classList.remove('err');r.classList.add('old');r.querySelector('.mk').innerHTML=tri('#a3a3a3');
+      log.insertAdjacentHTML('afterbegin',rowHTML({k:'fixed',d:'water',name:'解決',t:'10:53'}));const n=log.firstElementChild,h=n.offsetHeight;
+      n.animate([{height:'0px',paddingTop:'0px',paddingBottom:'0px'},{height:h+'px',paddingTop:'6px',paddingBottom:'6px'}],{duration:450,easing:'cubic-bezier(.3,.7,.3,1)'})},
+    scan(d,t){const done={k:'put',d:cur.d,name:'補充',n:'+'+cur.n,t:cur.t};
+      if(kind!=='C'){log.insertAdjacentHTML('afterbegin',rowHTML(done));cur={d,t,n:0};drawTop();return}
+      // FLIP: the big picture flies to where the new row's picture lands.
+      const pr=panel.getBoundingClientRect(),from=top.querySelector('img').getBoundingClientRect();
+      const fly=document.createElement('img');fly.src=D(cur.d);fly.className='fly';
+      Object.assign(fly.style,{left:from.left-pr.left+'px',top:from.top-pr.top+'px',width:from.width+'px',height:from.height+'px',objectFit:'contain'});
+      log.insertAdjacentHTML('afterbegin',rowHTML(done));const row=log.firstElementChild,h=row.offsetHeight;
+      row.style.height='0px';row.style.paddingTop=row.style.paddingBottom='0px';row.querySelector('img').style.opacity=0;
+      cur={d,t,n:0};drawTop();const meta=top.querySelector('.meta'),ph=top.querySelector('.ph');
+      ph.animate([{opacity:0,transform:'translateY(-20px)'},{opacity:1,transform:'none'}],{duration:450,delay:250,fill:'backwards',easing:'ease-out'});
+      meta.animate([{opacity:0},{opacity:1}],{duration:350,delay:300,fill:'backwards'});
+      panel.append(fly);
+      row.animate([{height:'0px',paddingTop:'0px',paddingBottom:'0px'},{height:h+'px',paddingTop:'6px',paddingBottom:'6px'}],{duration:450,easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish=()=>{row.style.height=row.style.paddingTop=row.style.paddingBottom=''};
+      requestAnimationFrame(()=>{const to=row.querySelector('img').getBoundingClientRect(),toTop=log.getBoundingClientRect().top-pr.top+6;
+        fly.animate([{left:fly.style.left,top:fly.style.top,width:from.width+'px',height:from.height+'px'},{left:to.left-pr.left+'px',top:toTop+'px',width:'28px',height:'46px'}],{duration:450,easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish=()=>{fly.remove();row.querySelector('img').style.opacity=''}});
+    }};
+}
+const P=[make('C','','inplace')];
+const step=document.getElementById('step');
+const SEQ=[
+ [0,'コーラをスキャンした',p=>p.reset()],
+ [1800,'1本 置いた',p=>p.put()],
+ [1300,'2本目',p=>p.put()],
+ [1300,'3本目',p=>p.put()],
+ [1800,'レモンソーダをスキャンした',p=>p.scan('lemon','10:52')],
+ [1800,'1本 置いた',p=>p.put()],
+ [1800,'2段のエラーを直した',p=>p.fix()],
+ [2600,'',()=>{}],
+];
+(async function loop(){for(;;){for(const [w,s,f] of SEQ){await new Promise(r=>setTimeout(r,w));step.textContent=s?'▶ '+s:'';P.forEach(f)}}})();
+</script></body></html>

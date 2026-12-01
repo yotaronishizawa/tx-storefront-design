@@ -110,3 +110,19 @@ function safelyDecodeURIComponent(value: string): string {
     return value
   }
 }
+
+/**
+ * How tall to draw a drink's picture, 0–1, against the others shown with it.
+ * Always 1: every drink is drawn about the same size, a 350ml can as tall as
+ * a 500ml bottle, because being easy to see matters more than being true to
+ * size (Yotaro 2026-11-26; it replaces drawing real sizes, 2026-11-24). Kept
+ * as one function so every picture of a drink follows the same rule.
+ *
+ * @example getSkuHeightRatio({ z: 122 } as Sku, [{ z: 315 } as Sku]) // 1
+ */
+export function getSkuHeightRatio(
+  _sku: Sku | undefined,
+  _skus: Iterable<Sku | undefined>
+): number {
+  return 1
+}

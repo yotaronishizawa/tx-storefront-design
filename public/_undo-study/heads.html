@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>見出しの下の行 5案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;padding:16px 28px}
+.v{display:grid;grid-template-columns:300px 1fr;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #ddd}
+.v h3{font-size:20px;font-weight:800}
+.v p{font-size:16px;color:#555;margin-top:2px;line-height:1.4}
+.box{width:84px;height:84px;border:2px solid #e5e5e5;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.box img{height:72px;mix-blend-mode:multiply}
+.h{display:flex;align-items:center;gap:16px}
+.title{font-size:30px;font-weight:800;line-height:1.25}
+.sub{margin-top:6px;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}
+.t{color:#9a9a9a}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#e9e9e9;border-radius:999px;padding:2px 12px;font-weight:700}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const clock=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+const head=sub=>`<div class="h"><div class="box"><img src="${D('tea')}"></div><div><div class="title">この飲料を入れたレーン</div>${sub}</div></div>`;
+const V=[
+['1. 記録の行と同じ「+3」と時刻','左の行と同じ書き方。+3 を太く、時刻は薄く',
+ `<div class="sub"><span style="font-size:24px;font-weight:800">+3</span><span class="t">16:05</span></div>`],
+['2. 「補充 +3」と時刻','左の行のラベルも合わせる。どの行を開いたか対応が取りやすい',
+ `<div class="sub"><span style="font-weight:700">補充</span><span style="font-size:24px;font-weight:800">+3</span><span class="t">16:05</span></div>`],
+['3. 小さな札で並べる','本数と時刻を札（チップ）に。時刻は時計のアイコン',
+ `<div class="sub"><span class="chip">+3</span><span class="chip" style="color:#555">${clock}16:05</span></div>`],
+['4. 縦線で区切る','「3本 ｜ 16:05」。文は作らず、事実を2つ並べる',
+ `<div class="sub"><span style="font-weight:800">3本</span><span style="width:2px;height:20px;background:#c4c4c4"></span><span class="t">16:05</span></div>`],
+['5. 時刻を消して本数だけ','時刻は左の行（選ばれて灰色）に出ているので、右では本数だけ',
+ `<div class="sub"><span style="font-size:24px;font-weight:800">+3</span></div>`],
+];
+document.body.innerHTML=V.map(([h,p,c])=>`<div class="v"><div><h3>${h}</h3><p>${p}</p></div><div>${head(c)}</div></div>`).join('');
+</script>
+</body></html>

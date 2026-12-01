@@ -9,10 +9,13 @@ import { Button, Notice } from "~/core"
  * banner sits in the same place while fixing, without the button.
  */
 export function LaneErrorBanner({
+  compact = false,
   count,
   note,
   onFix,
 }: {
+  /** One line's height, where no button ever sits beside it. */
+  compact?: boolean
   count: number
   /** A second line, e.g. why Send waits. */
   note?: string
@@ -32,7 +35,7 @@ export function LaneErrorBanner({
       }
       // The 60px button is taller than one line; centre the words on it, and
       // keep that height without it, so the zoom below never moves.
-      className="min-h-23 items-center"
+      className={compact ? "items-center" : "min-h-23 items-center"}
       title={note ? left : undefined}
       tone="error"
     >

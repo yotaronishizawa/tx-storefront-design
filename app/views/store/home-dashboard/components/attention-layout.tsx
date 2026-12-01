@@ -10,8 +10,8 @@ import { cn } from "~/utils/cn"
 /**
  * The one shape every "needs attention" screen takes: what to do and why
  * across the top; below, the camera picture (or another picture for the case)
- * on the left, and anything the case needs, who to call when it does not
- * help, then the one action on the right. Without a picture the lower part is
+ * on the left, and on the right the one action, anything the case needs,
+ * then who to call when it does not help. Without a picture the lower part is
  * one column.
  */
 export function AttentionLayout({
@@ -48,8 +48,8 @@ export function AttentionLayout({
   )
   return (
     // What to do runs the full width at the top, so it reads from across the
-    // walk-in; below it the picture on the left, then who to call and the one
-    // action on the right, where the eye ends (Yotaro 2026-11-12).
+    // walk-in; below it the picture on the left, and on the right the one
+    // action first, then who to call (Yotaro 2026-11-12, order 2026-12-01).
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <AttentionHeading icon={Icon} title={title} body={body} />
       <div
@@ -59,10 +59,15 @@ export function AttentionLayout({
         )}
       >
         {picture}
+        {/* Top-aligned: the one action first, then the status lines it
+            leads to, then, 48px apart, who to call when it does not help
+            (Yotaro 2026-12-01; it used to sit at the bottom). */}
         <div className="flex min-w-0 flex-col gap-6">
+          {action}
           {children}
-          <SupportContact heading={support.heading} message={support.body} />
-          {action && <div className="mt-auto">{action}</div>}
+          <div className={action || children ? "mt-6" : undefined}>
+            <SupportContact heading={support.heading} message={support.body} />
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>log study 2</title>
+<style>
+body{margin:0;background:#888;font-family:"Hiragino Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 0}
+.cap{color:#fff;font-size:20px;font-weight:700;width:1000px}
+iframe{width:1000px;height:720px;border:0;display:block;background:#fff}
+</style></head><body>
+<script>
+// Left panel as a log, round 2 (Yotaro 2026-11-20): A plus quiet times, a
+// "fixed" row, and a mark on the picture; five ways to lay it out.
+const FIX='/_fix-study/index.html?v=7&n=8&g=1&f=1&r=2&m=4&l=2&t=0&k=1&p=1';
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const RED='#da352f',GREY='#8a8a8a';
+const CSS=`
+aside{padding:0!important;gap:0;background:#fff}
+aside h2{padding:20px 16px 8px!important;font-size:20px}
+.log{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.t{font-size:18px;color:#a3a3a3;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lane{font-size:20px;font-weight:800;white-space:nowrap}
+.big{display:flex;align-items:center;gap:12px;padding:8px 16px 14px;border-bottom:2px solid #e5e5e5}
+.big .rem{font-size:26px;font-weight:800;line-height:1}
+.ph{position:relative;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
+.ph img{object-fit:contain}
+.q{border:2px dashed #a3a3a3;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#737373;font-weight:800}
+.bd{position:absolute;right:-6px;bottom:-4px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;line-height:1;color:#fff;border:2px solid #fff}
+.done{margin:auto 16px 16px!important;flex-shrink:0}
+`;
+const tri=c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg>`;
+const chk=c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>`;
+// The badge on the picture says what happened.
+const BADGE={put:['+','#171717'],remove:['−','#737373'],error:['!',RED],olderror:['!',GREY],fixed:['✓','#171717'],unscanned:null};
+const photo=(e,h=44,badge=true)=>{const w=h*.55|0;
+  const pic=e.d==='?'?`<div class="q" style="width:${w}px;height:${h}px;font-size:${h*.4|0}px">?</div>`:`<img src="${D(e.d)}" style="height:${h}px;width:${w}px">`;
+  const b=badge&&BADGE[e.k];return `<div class="ph">${pic}${b?`<span class="bd" style="background:${b[1]}">${b[0]}</span>`:''}</div>`};
+// Newest first. "error" is the red lane still open (shown on the right);
+// "olderror" one that has since been fixed, with its "fixed" row above it.
+const EV=[
+ {t:'10:48',d:'water',k:'error',lane:'2段'},
+ {t:'10:47',d:'tea',k:'fixed',lane:'4段'},
+ {t:'10:46',d:'?',k:'unscanned',n:'+1'},
+ {t:'10:45',d:'tea',k:'remove',n:'−1'},
+ {t:'10:44',d:'tea',k:'olderror',lane:'4段'},
+ {t:'10:43',d:'tea',k:'put',n:'+2'},
+ {t:'10:41',d:'water',k:'put',n:'+3'},
+];
+const cur=`<div class="big">${photo({d:'cola'},100,false)}<div style="display:flex;flex-direction:column;gap:10px"><span class="t">10:49</span><span class="rem">あと4本</span></div></div>`;
+const what=e=>e.k==='error'?`<span class="lane" style="color:${RED}">${e.lane}</span>`
+ :e.k==='olderror'?`<span class="lane" style="color:${GREY}">${e.lane}</span>`
+ :e.k==='fixed'?`<span class="lane">${e.lane}</span>`
+ :`<span class="n" style="${e.k==='remove'?'color:#737373':''}">${e.n}</span>`;
+const row=(inner,e,extra='')=>`<div style="display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid #eee;${e.k==='error'?'background:#fdecea;':''}${extra}">${inner}</div>`;
+const panel=(body,title='補充の記録')=>`<h2>${title}</h2><div class="log">${cur}${body}</div><div class="done">完了する</div>`;
+
+const V={};
+// 1: Todoist's way. Picture with a mark, what, then the time quiet at the right.
+V[1]=panel(EV.map(e=>row(`${photo(e)}${what(e)}<span class="t" style="margin-left:auto">${e.t}</span>`,e)).join(''));
+
+// 2: a rail through the pictures, the delivery timeline's way; times quiet on the left.
+V[2]=panel(`<div style="position:relative">${EV.map(e=>`<div style="position:relative;display:flex;align-items:center;gap:10px;padding:5px 16px 5px 12px;${e.k==='error'?'background:#fdecea':''}">
+ <span class="t" style="width:48px">${e.t}</span>
+ <div style="position:relative;z-index:1">${photo(e,42)}</div>${what(e)}</div>`).join('')}
+ <span style="position:absolute;left:83px;top:10px;bottom:10px;width:2px;background:#e5e5e5"></span></div>`);
+
+// 3: a receipt. The count leads, as a till's quantity does; a red lane spans the row.
+V[3]=panel(EV.map(e=>{
+ if(e.k==='error'||e.k==='olderror'||e.k==='fixed'){const c=e.k==='error'?RED:e.k==='olderror'?GREY:'#171717';
+  return row(`<span style="width:40px;display:flex;justify-content:center">${e.k==='fixed'?chk(c):tri(c)}</span>${photo(e,40,false)}<span class="lane" style="color:${c}">${e.lane}</span><span class="t" style="margin-left:auto">${e.t}</span>`,e)}
+ return row(`<span class="n" style="width:40px;text-align:center;${e.k==='remove'?'color:#737373':''}">${e.n}</span>${photo(e,40,false)}<span class="t" style="margin-left:auto">${e.t}</span>`,e)}).join(''));
+
+// 4: as 1, with a bracket at the left joining a red lane to its fix, so how
+// long it stayed red reads at a glance; still open, it runs up to the top.
+V[4]=panel(`<div data-br style="position:relative">${EV.map((e,i)=>row(`${photo(e)}${what(e)}<span class="t" style="margin-left:auto">${e.t}</span>`,e,'padding-left:26px" data-i="'+i)).join('')}</div>`);
+const bracket=d=>{const box=d.querySelector('[data-br]');if(!box)return;const y=i=>{const r=d.querySelector(`[data-i="${i}"]`);return r.offsetTop+r.offsetHeight/2};
+ box.insertAdjacentHTML('beforeend',`<span style="position:absolute;left:9px;top:${y(1)}px;height:${y(4)-y(1)}px;width:9px;border:3px solid ${GREY};border-right:0;border-radius:6px 0 0 6px"></span><span style="position:absolute;left:9px;top:-8px;height:${y(0)+8}px;width:9px;border-left:3px solid ${RED};border-bottom:3px solid ${RED};border-radius:0 0 0 6px"></span>`)};
+
+// 5: by scan. Each drink scanned opens a block, with what happened under it;
+// the time only on the block, as a chat stamps a run of messages once.
+const BLOCKS=[
+ {t:'10:43',d:'tea',ev:[{k:'error',lane:'2段',sub:'10:48'},{k:'fixed',lane:'4段',sub:'10:47'},{k:'unscanned',n:'?+1'},{k:'remove',n:'−1'},{k:'olderror',lane:'4段',sub:'10:44'},{k:'put',n:'+2'}]},
+ {t:'10:41',d:'water',ev:[{k:'put',n:'+3'}]},
+];
+V[5]=panel(BLOCKS.map(b=>`<div style="display:flex;gap:12px;padding:8px 16px;border-bottom:1px solid #eee">
+ <div style="display:flex;flex-direction:column;align-items:center;gap:4px">${photo({d:b.d},48,false)}<span class="t">${b.t}</span></div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:4px">${b.ev.map(e=>`<div style="display:flex;align-items:center;gap:6px;min-height:32px;${e.k==='error'?'background:#fdecea;margin:0 -16px 0 -6px;padding:0 16px 0 6px':''}">
+   ${e.k==='error'?tri(RED):e.k==='olderror'?tri(GREY):e.k==='fixed'?chk('#171717'):''}${what(e)}${e.sub?`<span class="t" style="margin-left:auto">${e.sub}</span>`:''}</div>`).join('')}</div></div>`).join(''));
+
+const label={1:'1　写真に印・時刻は右に薄く（Todoist の履歴）',2:'2　縦の線でつなぐ・時刻は左に薄く（配達の進み具合）',3:'3　数が先頭のレシート・エラーは印で（POS のレシート）',4:'4　1 ＋ エラーと直った行を括弧でつなぐ',5:'5　スキャンごとにまとめる・時刻はスキャンにだけ'};
+const only=new URLSearchParams(location.search).get('a');
+for(const k of only?[only]:[1,2,3,4,5]){
+  if(!only)document.body.insertAdjacentHTML('beforeend',`<div class="cap">${label[k]}</div>`);
+  const f=document.createElement('iframe');f.src=FIX;document.body.append(f);
+  f.addEventListener('load',()=>{const d=f.contentDocument;d.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);d.querySelector('aside').innerHTML=V[k];bracket(d)});
+}
+if(only)document.body.style.cssText='margin:0;padding:0;background:#fff;display:block';
+</script></body></html>

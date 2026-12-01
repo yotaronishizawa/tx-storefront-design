@@ -26,10 +26,10 @@ const DEFAULT_SORT: RecommendationSort = {
   key: "neededCount",
 }
 
+// Only how many to bring, named as a guide (Yotaro 2026-11-18): the target
+// and the shelf count behind it are not needed to decide what to bring in.
 const COLUMNS = [
-  { key: "recommendationCount", labelKey: "recommendedCountLabel" },
-  { key: "currentCount", labelKey: "smartShelfStockLabel" },
-  { key: "neededCount", labelKey: "neededShortLabel" },
+  { key: "neededCount", labelKey: "restockListGuideLabel" },
 ] as const satisfies readonly {
   key: RecommendationSortKey
   labelKey: string
@@ -92,7 +92,7 @@ export function RecommendationTable({
       <div
         className={cn(
           RECOMMENDATION_GRID,
-          "items-center bg-muted px-2 text-center text-xs/tight font-bold text-primary xl:text-xs/tight"
+          "items-center bg-muted px-2 text-center text-lg/tight font-bold text-primary"
         )}
         role="row"
       >
@@ -113,7 +113,7 @@ export function RecommendationTable({
                 variant="unstyled"
                 size="unstyled"
                 aria-label={t("sortByColumn", { column: label })}
-                className="inline-flex w-full items-center justify-center gap-1 py-2"
+                className="inline-flex w-full items-center justify-center gap-1 py-2 text-lg/tight"
                 type="button"
                 onClick={() =>
                   setSort((current) =>

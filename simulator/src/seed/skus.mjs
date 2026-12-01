@@ -11,7 +11,7 @@ import tea from "./assets/drinks/tea.jpg?url"
 import water from "./assets/drinks/water.jpg?url"
 
 const SKU_ROWS = [
-  ["SIM-COLA", "コカ・コーラ / Coca-Cola", "4900000000016", "500"],
+  ["SIM-COLA", "コカ・コーラ / Coca-Cola", "4900000000016", "350"],
   ["SIM-WATER", "天然水 2L / Natural Water 2L", "4900000000023", "2000"],
   ["SIM-TEA", "お〜いお茶 / Oi Ocha", "4900000000030", "600"],
   ["SIM-COFFEE", "ボス ブラック / BOSS Black", "4900000000047", "390"],
@@ -32,7 +32,7 @@ const SKU_ROWS = [
   ],
   ["SIM-LEMON", "三ツ矢 レモン / Mitsuya Lemon", "4900000000108", "500"],
   // Kept last: the seed leaves it off the display shelf, so it reads as misplaced.
-  ["SIM-GRAPE", "ファンタ グレープ / Fanta Grape", "4900000000115", "500"],
+  ["SIM-GRAPE", "ファンタ グレープ / Fanta Grape", "4900000000115", "350"],
 ]
 
 // Photos of real drinks, for prototypes that should look like a store. The
@@ -62,6 +62,22 @@ const BOTTLE_COLORS = [
   "#f5c400",
 ]
 
+// Heights in mm, OPM's `z`, from the real drinks in the photos (Yotaro
+// 2026-11-24: pictures keep their real sizes). Cola and grape are 350ml cans.
+const SKU_HEIGHTS = {
+  "SIM-COFFEE": 165,
+  "SIM-COLA": 122,
+  "SIM-ENERGY": 160,
+  "SIM-GRAPE": 122,
+  "SIM-LEMON": 205,
+  "SIM-MILKTEA": 185,
+  "SIM-ORANGE": 315,
+  "SIM-SPARKLING": 205,
+  "SIM-SPORTS": 205,
+  "SIM-TEA": 215,
+  "SIM-WATER": 315,
+}
+
 export function createSkus() {
   return SKU_ROWS.map(([skuId, itemName, eanCode, volume], index) => ({
     id: skuId,
@@ -69,6 +85,7 @@ export function createSkus() {
     itemKeyword: itemName,
     eanCode,
     volume: Number(volume),
+    z: SKU_HEIGHTS[skuId] ?? 0,
     isImageAvailable: true,
     images: [DRINK_PHOTOS[skuId] ?? createBottleSvg(skuId, index)],
   }))

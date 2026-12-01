@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>選んだ飲料の見せ方 5案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;padding:12px 24px}
+.v{display:grid;grid-template-columns:330px 1fr;align-items:center;gap:20px;padding:10px 0;border-bottom:1px solid #ddd}
+.v h3{font-size:19px;font-weight:800}
+.v p{font-size:15px;color:#555;margin-top:3px;line-height:1.45}
+.card{position:relative;display:flex;align-items:stretch;gap:16px;height:160px;border:2px solid #171717;border-radius:12px;background:#fff;padding:12px 16px 8px}
+.n{font-size:30px;font-weight:800;align-self:center}
+.end{font-size:18px;font-weight:700;color:#6b6b6b;align-self:flex-end}
+.lane{position:relative;flex:1}
+.plate{position:absolute;left:0;right:0;bottom:6px;height:36px;background:#d3d6da;border:2px solid #9ba1a7;border-radius:4px;clip-path:polygon(0 100%,0 70%,14% 0,100% 0,100% 100%)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:6px;background:#171717;border-radius:0 0 3px 3px}
+.row{position:absolute;left:0;bottom:6px;top:0;display:flex;align-items:flex-end;gap:8px;padding-bottom:12px}
+.d{position:relative;display:flex;align-items:flex-end;height:100%;border-radius:6px}
+.d img{mix-blend-mode:multiply}
+.old{opacity:.3}
+.ck{position:absolute;z-index:3;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const cola=`<img style="height:97px" src="${D('cola')}">`, water=`<img style="height:124px" src="${D('water')}">`;
+const card=inner=>`<div class="card"><span class="n">4本</span><span class="end">手前</span><div class="lane"><div class="plate"></div><div class="floor"></div><div class="row">${inner}</div></div><span class="end">奥</span></div>`;
+const olds=`<div class="d old">${water}</div><div class="d old">${water}</div>`;
+// each: [chosen cola, unchosen cola]
+const V=[
+['0. 今','黒い枠＋右上の黒いチェック。選んでいない方は何もなし（参考）',
+ `<div class="d" style="outline:3px solid #171717;outline-offset:-3px">${cola}<span class="ck" style="top:4px;right:4px;background:#171717;color:#fff">✓</span></div><div class="d">${cola}</div>`],
+['1. 持ち上げる','選んだ飲料が板から少し浮く（抜く動きの絵）。枠もチェックもなし。選べる飲料は板に乗ったまま',
+ `<div class="d" style="transform:translateY(-22px)">${cola}<span style="position:absolute;left:10%;right:10%;bottom:-16px;height:6px;border-radius:50%;background:rgba(0,0,0,.25)"></span></div><div class="d">${cola}</div>`],
+['2. 下に丸','飲料の足元、板の上に丸。空の丸＝選べる、黒丸＋✓＝選んだ。飲料の絵には何も重ねない',
+ `<div class="d">${cola}<span class="ck" style="bottom:-16px;left:50%;transform:translateX(-50%);background:#171717;color:#fff">✓</span></div><div class="d">${cola}<span class="ck" style="bottom:-16px;left:50%;transform:translateX(-50%);background:#fff;border:2px solid #737373"></span></div>`],
+['3. 後ろに地の色','選んだ飲料の後ろだけ灰色の地。棚の地図で「入れたレーン」に使っている塗りと同じ言葉',
+ `<div class="d" style="background:#d4d4d4;padding:0 4px"><div style="width:52px;height:97px;background:#d4d4d4 url(${D('cola')}) center bottom/contain no-repeat;background-blend-mode:multiply"></div></div><div class="d" style="padding:0 4px">${cola}</div>`],
+['4. 下に太い線','選んだ飲料の真下に黒い太い線（棚のタブの「今の棚」と同じ印）',
+ `<div class="d">${cola}<span style="position:absolute;left:2px;right:2px;bottom:-10px;height:5px;border-radius:3px;background:#171717;z-index:3"></span></div><div class="d">${cola}</div>`],
+['5. 選んでいない方を薄く','選んだ飲料はそのまま、選べるが選んでいない飲料は半分の薄さ。印は足さない。もとからある飲料はさらに薄い',
+ `<div class="d">${cola}</div><div class="d" style="opacity:.55">${cola}</div>`],
+];
+document.body.innerHTML=V.map(([h,p,c])=>`<div class="v"><div><h3>${h}</h3><p>${p}</p></div><div style="padding-bottom:0">${card(c+olds)}</div></div>`).join('');
+</script></body></html>

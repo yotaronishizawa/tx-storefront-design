@@ -6,14 +6,9 @@ import type { RecommendationRow } from "~/model/shelf"
 import { getLocalizedSkuName, getSkuVolume } from "~/model/sku"
 import { cn } from "~/utils/cn"
 
-type ScanStatus = "idle" | "notRecommended" | "needed" | "complete"
+import { ScanDrawing } from "./scan-drawing"
 
-const STATUS_STYLES = {
-  complete: "bg-muted text-secondary",
-  idle: "bg-subtle text-secondary",
-  needed: "bg-success text-inverse",
-  notRecommended: "bg-subtle text-secondary",
-} as const satisfies Record<ScanStatus, string>
+type ScanStatus = "idle" | "notRecommended" | "needed" | "complete"
 
 function getScanStatus(
   scanned: boolean,
@@ -29,13 +24,12 @@ function getScanStatus(
 }
 
 export function ScannedDrinkCard({
-  currentCount,
   row,
   sku,
   skuId,
 }: {
-  /** Used when the drink has no row on the required list. */
-  currentCount: number
+  /** Kept for the caller; this study card no longer shows the shelf count. */
+  currentCount?: number
   row?: RecommendationRow
   sku?: Sku
   /** Empty until something is scanned; the card keeps its size either way. */
@@ -52,78 +46,43 @@ export function ScannedDrinkCard({
     notRecommended: t("scannedDrinkNotRecommended"),
   }[status]
 
+  // Before a scan: one big ask, with Home's restock drawing so it reads as
+  // the task picked there. After: the drink and how many more, nothing else
+  // (Yotaro 2026-11-10: no recommended / on-shelf counts here).
+  if (!scanned) {
+    return (
+      <section
+        aria-live="polite"
+        className="grid grid-cols-[minmax(0,1fr)_14rem] items-center gap-6 overflow-hidden rounded-lg bg-home-restock pl-8"
+      >
+        <p className="text-display font-bold text-primary">{statusText}</p>
+        <ScanDrawing className="w-56" />
+      </section>
+    )
+  }
+
   return (
     <section
       aria-live="polite"
-      className={cn(
-        "overflow-hidden rounded-lg border-2 bg-default",
-        status === "needed" ? "border-success" : "border-default"
-      )}
+      className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-5 rounded-lg border-2 border-default bg-default px-6 py-4"
     >
-      <div className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-2 p-2">
-        {scanned ? (
-          <ProductThumb className="h-16 w-8" sku={sku} />
-        ) : (
-          <span className="h-16 w-8 rounded-sm bg-muted" />
-        )}
-        <div className="min-w-0">
-          <p className="truncate text-xs/tight font-bold">
-            {scanned ? (
-              <>
-                {getLocalizedSkuName(sku, i18n.language) || skuId}
-                <span className="ml-1 font-normal text-secondary">
-                  {getSkuVolume(sku)}
-                </span>
-              </>
-            ) : (
-              <span className="font-normal text-disabled">-</span>
-            )}
-          </p>
-          <dl className="mt-1 grid grid-cols-3 gap-1 text-center">
-            <Stat
-              label={t("recommendedCountLabel")}
-              value={scanned ? (row?.recommendationCount ?? "-") : "-"}
-            />
-            <Stat
-              label={t("smartShelfStockLabel")}
-              value={scanned ? (row?.currentCount ?? currentCount) : "-"}
-            />
-            <Stat
-              emphasized={status === "needed"}
-              label={t("neededShortLabel")}
-              value={scanned && row ? needed : "-"}
-            />
-          </dl>
-        </div>
-      </div>
-
+      <ProductThumb equalArea className="h-28 w-14" sku={sku} />
+      <p className="line-clamp-2 min-w-0 text-display/tight font-bold">
+        {getLocalizedSkuName(sku, i18n.language) || skuId}
+        <span className="ml-2 text-xl font-normal text-secondary">
+          {getSkuVolume(sku)}
+        </span>
+      </p>
       <p
         className={cn(
-          "px-2 py-1 text-center text-xs font-bold",
-          STATUS_STYLES[status]
+          "font-bold whitespace-nowrap",
+          status === "needed"
+            ? "text-display-lg text-primary"
+            : "text-xl text-secondary"
         )}
       >
         {statusText}
       </p>
     </section>
-  )
-}
-
-function Stat({
-  emphasized = false,
-  label,
-  value,
-}: {
-  emphasized?: boolean
-  label: string
-  value: number | string
-}) {
-  return (
-    <div
-      className={cn("rounded-sm bg-subtle", emphasized && "bg-success-subtle")}
-    >
-      <dt className="truncate text-xs text-secondary">{label}</dt>
-      <dd className="text-base/tight font-bold">{value}</dd>
-    </div>
   )
 }

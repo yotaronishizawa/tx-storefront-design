@@ -1,6 +1,7 @@
 import { BookOpen, Ellipsis, Play } from "lucide-react"
 
 import { ChoiceCard } from "~/core"
+import { CurtainShelf } from "~/views/store/curtain-dialog"
 
 import { DocSection, Example, PropsTable, SubTitle, UseWhen } from "./doc-parts"
 
@@ -124,6 +125,36 @@ export function ChoiceCardDoc() {
                     className="ms-0.5 size-6 fill-current"
                   />
                 </span>
+              </span>
+            }
+          />
+        </div>
+      </Example>
+      <Example
+        label={'layout="media" · illustration'}
+        note={{
+          en: "A drawing as the picture: on the grey illustration ground (bg-subtle), across the top. Used by the header curtain popup.",
+          ja: "画像に絵を使うときは、灰色のイラストの面（bg-subtle）に置いて上いっぱいに。ヘッダーのカーテンのポップアップで使う。",
+        }}
+        code={`<ChoiceCard layout="media" title="カーテンを開ける"
+  media={<span className="flex w-full justify-center bg-subtle px-6 py-4"><CurtainShelf state="open" /></span>} />`}
+      >
+        <div className="grid w-full max-w-xl grid-cols-2 gap-4">
+          <ChoiceCard
+            layout="media"
+            title="カーテンを開ける"
+            media={
+              <span className="flex w-full justify-center bg-subtle px-6 py-4">
+                <CurtainShelf state="open" />
+              </span>
+            }
+          />
+          <ChoiceCard
+            layout="media"
+            title="カーテンを閉める"
+            media={
+              <span className="flex w-full justify-center bg-subtle px-6 py-4">
+                <CurtainShelf state="closed" />
               </span>
             }
           />

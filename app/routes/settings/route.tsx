@@ -18,6 +18,7 @@ import {
   useStores,
 } from "~/domains/store-selection"
 import { useOnlineStatus } from "~/hooks/use-online-status"
+import { changeLanguage } from "~/initializer/i18n"
 import { AccountView, SettingsView } from "~/views/store/settings"
 
 /** `?account` opens the Account screen, where sign out lives. */
@@ -63,6 +64,7 @@ export default function SettingsPage() {
       ]}
       // Values outside the presets and the minute range are ignored.
       onIdleTimeoutChange={setIdleTimeoutMs}
+      onLanguageChange={changeLanguage}
       isOnline={isOnline}
       selectedStoreId={selectedStoreId}
       stores={stores}

@@ -168,7 +168,7 @@ export function getRobotPowerAction(kind: RobotStatusKind): "stop" | "start" {
 /**
  * Why staff cannot get the robot parked to walk in: the connection, an
  * operator handling it, a move it must finish first, or a state only the
- * operations center can clear.
+ * call center can clear.
  */
 export type WalkInBlock = "connection" | "operator" | "busy" | "fault"
 

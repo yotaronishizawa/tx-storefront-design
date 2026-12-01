@@ -10,6 +10,7 @@ import type { BusyAction } from "~/types/busy-action"
 export function RestockingActionButton({
   blocked,
   busyAction,
+  hiddenWhilePaused = false,
   restockRequest,
   size = "sm",
   onEndRestocking,
@@ -17,6 +18,8 @@ export function RestockingActionButton({
 }: {
   blocked: boolean
   busyAction: BusyAction
+  /** Paused on the record panel, behind the resume prompt: nothing to press. */
+  hiddenWhilePaused?: boolean
   restockRequest?: RequestContext
   /** "lg" in the restock study; the v1 board keeps "sm". */
   size?: Button.Props["size"]
@@ -65,6 +68,9 @@ export function RestockingActionButton({
     </Button>
   )
 
+  if (hiddenWhilePaused) {
+    return null
+  }
   if (inProgress) {
     return end
   }

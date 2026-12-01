@@ -31,7 +31,9 @@ import {
 import {
   useRequestManualStart,
   useRestockingActions,
+  useScannerConnected,
   useShelvesFlat,
+  useSmartShelvesStatusKnown,
 } from "~/domains/restocking"
 import {
   beginRobotStopWatch,
@@ -48,6 +50,7 @@ import { getRobotLock } from "~/model/robot-status"
 import type { BusyAction } from "~/types/busy-action"
 import { ManualReplenishmentStartDialog } from "~/views/restocking/manual-replenishment-start-dialog"
 import { RestockingStartDialog } from "~/views/restocking/restocking-start-dialog"
+import { ScannerReconnectDialog } from "~/views/restocking/scanner-reconnect-dialog"
 import { ShelfMovingDialog } from "~/views/restocking/shelf-moving-dialog"
 import { DisplayReservationBlockedDialog } from "~/views/shelf/display-reservation-blocked-dialog"
 import { ActionPromptDialog } from "~/views/store/action-prompt-dialog"
@@ -62,6 +65,7 @@ import { VideoTutorialDialog } from "~/views/store/video-tutorial-dialog"
 
 import { useRobotRunning } from "../_hooks/use-robot-running"
 import { useVideoTutorialCatalog } from "../_hooks/use-video-tutorial-catalog"
+import { CurtainHost } from "./curtain-host"
 import { RobotPowerHost } from "./robot-power-host"
 import { ScanAlertDialog } from "./scan-alert-dialog"
 
@@ -77,6 +81,12 @@ export function AppDialogs() {
   )
   useEffect(() => setContinuation(null), [activeDialog])
   const restockRequest = useRestockRequest()
+  const scannerConnected = useScannerConnected()
+  const scannerStatusKnown = useSmartShelvesStatusKnown()
+  const restockInProgress = isRequestInProgress(restockRequest)
+  // Pausing from the scanner popup: leave once OPM has paused it, so the
+  // screen's "pause and leave?" guard does not ask again.
+  const [leaveAfterPause, setLeaveAfterPause] = useState(false)
   const manualTaskInProgress = isRequestInProgress(
     useManualReplenishmentRequest()
   )
@@ -125,6 +135,11 @@ export function AppDialogs() {
     return start
   }
   const navigate = useNavigate()
+  useEffect(() => {
+    if (!leaveAfterPause || restockInProgress) return
+    setLeaveAfterPause(false)
+    void navigate(ROUTES.home().pathname)
+  }, [leaveAfterPause, navigate, restockInProgress])
   const videoTutorialOpen = activeDialog === "video-tutorial"
   const videoTutorialCatalog = useVideoTutorialCatalog(videoTutorialOpen)
   const videoTutorialCategory = useVideoTutorialCategory()
@@ -202,9 +217,16 @@ export function AppDialogs() {
             }
             resuming={!continuation && Boolean(restockRequest)}
             shelvesFlat={shelvesFlat}
-            onCancel={() =>
-              continuation ? setContinuation(null) : cancelRestockingStart()
-            }
+            onCancel={() => {
+              if (continuation) {
+                setContinuation(null)
+                return
+              }
+              cancelRestockingStart()
+              // Not resuming means Home (Yotaro 2026-11-24): the restocking
+              // screen has nothing to show for a paused request.
+              if (restockRequest) void navigate(ROUTES.home().pathname)
+            }}
             onConfirm={() => {
               if (continuation === "manual") {
                 void watchRobotStop(continueToRestocking()).then((started) => {
@@ -278,6 +300,13 @@ export function AppDialogs() {
         open={videoTutorialOpen}
         onClose={() => closeDialog("video-tutorial")}
       />
+      <ScannerReconnectDialog
+        active={restockInProgress && scannerStatusKnown && !scannerConnected}
+        onPause={() => {
+          setLeaveAfterPause(true)
+          cancelRestockingStart()
+        }}
+      />
       <ScannerRecoveryDialog
         open={activeDialog === "scanner-recovery"}
         onClose={() => closeDialog("scanner-recovery")}
@@ -346,6 +375,7 @@ export function AppDialogs() {
             onClose={() => closeDialog("teleoperation-layout-block")}
           />
           <RobotPowerHost />
+          <CurtainHost />
           <RobotLockView lock={robotLock} />
           {/* Last, so it covers every dialog above while OPM is unreachable. */}
           <ConnectingDialog

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>ロボットのボタンの置き場所</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#e5e5e5;padding:20px;width:1260px}
+.v{margin-bottom:34px}
+.v h2{font-size:26px;font-weight:800}
+.v p{font-size:18px;color:#525252;margin:4px 0 12px;line-height:1.5}
+.row2{display:flex;gap:20px}
+.cell .st{font-size:18px;font-weight:700;margin-bottom:6px}
+.wrap{width:590px;height:410px;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #bbb}
+.f{width:1180px;height:820px;transform:scale(.5);transform-origin:0 0;background:#fff;display:flex;flex-direction:column}
+.hd{height:70px;flex:none;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;gap:12px;padding:0 20px}
+.pill{height:44px;padding:0 16px;border-radius:12px;background:#f5f5f5;display:flex;align-items:center;font-size:18px;font-weight:700}
+.pill.y{background:#f2c13a}.sp{flex:1}
+.bd{flex:1;display:flex;min-height:0}
+.left{width:260px;flex:none;border-right:2px solid #e5e5e5;display:flex;flex-direction:column}
+.lh{display:flex;align-items:center;justify-content:space-between;padding:22px 16px 12px}
+.lh h3{font-size:24px;font-weight:800}
+.top{display:flex;align-items:center;gap:16px;padding:12px 16px 16px;border-bottom:2px solid #e5e5e5}
+.top img{height:110px;width:56px;object-fit:contain}
+.top b{font-size:48px;font-weight:800}.top b small{color:#a3a3a3;font-weight:700}
+.lr{display:flex;align-items:center;gap:14px;height:72px;padding:0 16px;border-bottom:1px solid #e5e5e5}
+.lr img{height:56px;width:32px;object-fit:contain}
+.lr .n{margin-left:auto;font-size:26px;font-weight:800}.lr .n small{color:#a3a3a3;font-weight:700}
+.lr .w{font-size:20px;font-weight:800}
+.lr.err{background:#fdecea;box-shadow:inset 5px 0 0 #da352f}.lr .warn{margin-left:auto;color:#da352f;font-size:28px;font-weight:900}
+.lr .q{font-size:34px;color:#da352f;width:32px;text-align:center;font-weight:800}
+.foot{margin-top:auto;border-top:2px solid #e5e5e5;padding:20px 16px;display:flex;flex-direction:column;gap:14px}
+.done{height:60px;border-radius:12px;background:#f2c13a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.rb{height:52px;border:2px solid #d4d4d4;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:700;padding:0 16px;white-space:nowrap}
+.rb.sq{width:52px;padding:0;font-size:24px}
+.sep{height:2px;background:#e5e5e5;margin:0 -16px}
+.right{flex:1;display:flex;flex-direction:column;min-width:0;background:#f5f5f5}
+.main{flex:1;min-height:0;padding:28px 32px;display:flex;flex-direction:column}
+.strip{height:76px;flex:none;border-top:2px solid #e5e5e5;background:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 24px;gap:12px}
+.title{font-size:30px;font-weight:800;line-height:1.3}
+.li{display:flex;align-items:center;gap:16px;border:2px solid #e5e5e5;border-radius:12px;height:76px;padding:0 20px;background:#fff;margin-top:12px}
+.li img{height:56px;width:40px;object-fit:contain}
+.li b{font-size:24px;flex:1}.li .q{font-size:24px;font-weight:800;width:180px}
+.li .bar{width:170px;font-size:18px;font-weight:700;color:#da352f}
+.li .bar i{display:block;height:10px;border-radius:5px;background:#e5e5e5;margin-top:6px;position:relative}
+.li .bar i:after{content:"";position:absolute;left:0;top:0;bottom:0;width:14%;background:#da352f;border-radius:5px}
+.ph{display:flex;align-items:center;gap:16px}
+.ph .th{width:72px;height:72px;border:2px solid #e5e5e5;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center}
+.ph .th img{height:60px}
+.ph h4{font-size:30px;font-weight:800}.ph span{font-size:20px;color:#525252}
+.tabsrow{display:flex;align-items:center;gap:10px;margin-top:16px}
+.ct{width:44px;height:52px;border-radius:8px;background:#d4d4d4}.ct.on{background:#525252}
+.map{margin-top:12px;height:200px;border:4px solid #171717;display:grid;grid-template-columns:repeat(8,1fr);background:#fff}
+.map i{border-right:2px dashed #c4c4c4}.map i.r{background:#fdecea;border:3px solid #da352f}
+.lane{margin-top:22px;height:150px;border:3px solid #da352f;border-radius:16px;background:#fdecea;display:flex;align-items:flex-end;gap:8px;padding:0 20px 16px}
+.lane img{height:110px;opacity:.5}
+.rec{margin-top:14px;text-align:right;font-size:20px;color:#525252}.rec b{color:#171717;text-decoration:underline}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const HD=`<div class="hd"><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span><span class="sp"></span><span class="pill">停止中</span><span class="pill">使い方</span><span class="pill">日本語</span></div>`;
+const RB=`<span class="rb">⇅ ロボットを上下に動かす</span>`;
+// left: records = photo + count only; words only for exceptions
+const left=(err,{head='',foot=''}={})=>`<div class="left"><div class="lh"><h3>補充の記録</h3>${head}</div>
+ <div class="top"><img src="${D('coffee')}"><b>1<small>/12</small></b></div>
+ ${err?`<div class="lr err"><span class="q">?</span><span class="w">エラー</span><span class="warn">⚠</span></div>`:''}
+ <div class="lr"><img src="${D('water')}"><span class="n">1<small>/0</small></span></div>
+ <div class="lr"><img src="${D('cola')}"><span class="w">取り出し</span><span class="n">−2</span></div>
+ <div class="foot">${foot}<div class="done">完了する</div></div></div>`;
+const LIST=`<div class="title">スキャナーで飲料をスキャンして、<br>在庫棚に入れてください</div>${[['lemon','三ツ矢 レモン',12],['coffee','ボス ブラック',11],['cola','コカ・コーラ',21],['tea','お〜いお茶',6],['sports','ポカリスエット',8]].map(([i,n,q])=>`<div class="li"><img src="${D(i)}"><b>${n}</b><span class="q">目安 ${q}本</span><span class="bar">売場が残りわずか<i></i></span></div>`).join('')}`;
+const ERR=(aside='')=>`<div class="ph"><div class="th"><img src="${D('water')}"></div><div><h4>このレーンを下の並びにしてください</h4><span>スキャンせずに飲料が取り出されました。</span></div></div>
+ <div class="tabsrow"><span class="ct on"></span><span class="ct"></span><span class="ct"></span><span class="sp"></span>${aside}</div>
+ <div class="map">${Array.from({length:8},(_,i)=>`<i class="${i===5?'r':''}"></i>`).join('')}</div>
+ <div class="lane"><img src="${D('water')}"><img src="${D('water')}"></div>
+ <div class="rec">飲料の並びを合わせてもエラーが解消しない場合 <b>手順に従って復旧</b></div>`;
+const F=(l,r)=>`<div class="wrap"><div class="f">${HD}<div class="bd">${l}<div class="right">${r}</div></div></div></div>`;
+const V=[
+['今（比べるため）','普段は右上に単独で浮き、赤いレーンのときは棚のタブの右に移る',
+ [F(left(false),`<div class="main" style="position:relative"><div style="text-align:right;margin-bottom:8px">${RB}</div>${LIST}</div>`),
+  F(left(true),`<div class="main">${ERR(RB)}</div>`)]],
+['C. 右の欄の下に低い固定の帯','右の欄の一番下に高さ約76pxの白い帯を固定し、ボタンを右に置く。右の中身が替わってもボタンは動かない。帯のぶん、中身の高さが減る',
+ [F(left(false),`<div class="main">${LIST}</div><div class="strip">${RB}</div>`),
+  F(left(true),`<div class="main">${ERR()}</div><div class="strip">${RB}</div>`)]],
+['B1. 左の欄の見出しの行に、小さなボタン','「補充の記録」の右に、矢印だけの四角いボタン。「完了する」と離れ、左の欄の幅も変えない。矢印だけで伝わるかが懸念（ラベルを付けると幅に収まらない）',
+ [F(left(false,{head:`<span class="rb sq">⇅</span>`}),`<div class="main">${LIST}</div>`),
+  F(left(true,{head:`<span class="rb sq">⇅</span>`}),`<div class="main">${ERR()}</div>`)]],
+['B2. 左の欄の下、「完了する」と線で分けてラベルを短く','「ロボット ⇅」程度に縮めて1行に収め、「完了する」との間に線を引いて性質の違う操作だと分ける',
+ [F(left(false,{foot:`<span class="rb">⇅ ロボット上下</span><div class="sep"></div>`}),`<div class="main">${LIST}</div>`),
+  F(left(true,{foot:`<span class="rb">⇅ ロボット上下</span><div class="sep"></div>`}),`<div class="main">${ERR()}</div>`)]],
+];
+const only=+new URLSearchParams(location.search).get('v');
+document.body.innerHTML=V.map((x,i)=>[x,i]).filter(([,i])=>!only||i===only-1).map(([[h,p,fs]])=>`<div class="v"><h2>${h}</h2><p>${p}</p><div class="row2">${fs.map((f,j)=>`<div class="cell"><div class="st">${['普段（何も選んでいない）','赤いレーン'][j]}</div>${f}</div>`).join('')}</div></div>`).join('');
+</script>
+</body></html>

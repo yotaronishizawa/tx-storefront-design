@@ -12,9 +12,9 @@ import {
   useOpenVideoTutorial,
 } from "~/domains/app-shell"
 import { useScannerBattery, useScannerConnected } from "~/domains/restocking"
+import { useDisplaySpec } from "~/domains/shelf"
 import { useSelectedStore } from "~/domains/store-selection"
 import { useOnlineStatus } from "~/hooks/use-online-status"
-import { changeLanguage } from "~/initializer/i18n"
 import { getLocalizedStoreName } from "~/model/sku"
 import { cn } from "~/utils/cn"
 import { openManualDocument } from "~/utils/manual-document"
@@ -38,6 +38,10 @@ export default function ChromeLayout() {
   const scannerConnected = useScannerConnected()
   const scannerBattery = useScannerBattery()
   const isOnline = useOnlineStatus()
+  const displaySpec = useDisplaySpec()
+  const hasCurtain =
+    displaySpec?.cabinets.some((cabinet) => (cabinet.curtainId ?? 0) !== 0) ??
+    false
   const isVideoTutorialOpen = useIsDialogOpen("video-tutorial")
   const openDialog = useOpenDialog()
   const openVideoTutorial = useOpenVideoTutorial()
@@ -70,7 +74,6 @@ export default function ChromeLayout() {
           onHowToUse={() =>
             openVideoTutorial(getVideoTutorialCategory(pathname))
           }
-          onLanguageChange={changeLanguage}
           onManualDocumentOpen={openManualDocument}
           onSettings={() => {
             if (!isSamePathname(pathname, ROUTES.settings().pathname)) {
@@ -82,6 +85,9 @@ export default function ChromeLayout() {
             void (idx ? navigate(-1) : navigate(ROUTES.home().pathname))
           }}
           onRobotStatus={() => openDialog("robot-power")}
+          // Only where a cabinet has a curtain, as Unity decides
+          // (`CurtainsUsecase`: any cabinet with a curtain ID).
+          onCurtain={hasCurtain ? () => openDialog("curtain") : undefined}
           robotStatus={robotStatus}
           onWorkReport={() => navigate(ROUTES.workReport().pathname)}
           leading={
@@ -112,3 +118,4 @@ export default function ChromeLayout() {
     </AppScreen>
   )
 }
+

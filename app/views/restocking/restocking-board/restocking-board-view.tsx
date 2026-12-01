@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
-import { Search } from "lucide-react"
+import { LayoutGrid, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type {
@@ -29,7 +29,7 @@ import { getRestockVariant } from "~/config/restock-study"
 import { Button } from "~/core"
 import type { TakeOutItemView } from "~/domains/restocking"
 import { useCurrentTime } from "~/hooks/use-current-time"
-import { isRequestInProgress } from "~/model/request-state"
+import { isActiveRequest, isRequestInProgress } from "~/model/request-state"
 import type { StockRemovalBlock } from "~/model/robot-status"
 import {
   countCurrentStockBySku,
@@ -57,17 +57,22 @@ import {
 import type { BusyAction } from "~/types/busy-action"
 import { cn } from "~/utils/cn"
 
+import { NextActionPane, type NextAction } from "./components/next-action-pane"
 import { RecommendationTable } from "./components/recommendation-table"
 import { RestockBoardScreen } from "./components/restock-board-screen"
 import { RestockEntryScreen } from "./components/restock-entry-screen"
 import { RestockGuideCard } from "./components/restock-guide-card"
 import { RestockGuideScreen } from "./components/restock-guide-screen"
 import { RestockVariantBScreen } from "./components/restock-variant-b-screen"
+import {
+  RestockedStack,
+  StackThumb,
+} from "./components/restocked-stack"
 import { RestockingActionButton } from "./components/restocking-action-button"
-import { ScannedDrinkCard } from "./components/scanned-drink-card"
 import { ScannedDrinkLine } from "./components/scanned-drink-line"
 import { SkuRemovalPanel } from "./components/sku-removal-panel"
 import { useGuideWords } from "./components/use-guide-words"
+import { useRestockLog } from "./utils/use-restock-log"
 
 const NO_LANE_IDS: ReadonlySet<string> = new Set()
 
@@ -84,6 +89,7 @@ export function RestockingBoardView({
   errorLaneIds,
   isMisplacedSku,
   laneAddedCounts,
+  lastScanAt = "",
   laneDrawerId,
   laneMarks,
   laneSwitchPromptOpen,
@@ -96,6 +102,7 @@ export function RestockingBoardView({
   restockingPlacement,
   restockRequest,
   entryItems,
+  paneItems,
   takeOutItems,
   focusedCell,
   guide,
@@ -126,6 +133,8 @@ export function RestockingBoardView({
   errorFixRequest?: { laneId: string } | null
   isMisplacedSku: (skuId: string) => boolean
   laneAddedCounts: ReadonlyMap<string, number>
+  /** When the drink scanned last was scanned; a new one starts a row on the left. */
+  lastScanAt?: string
   laneDrawerId: string
   laneMarks: LaneMarks
   laneSwitchPromptOpen: boolean
@@ -144,6 +153,8 @@ export function RestockingBoardView({
   guide?: RestockGuideView
   /** Restock study: what to bring before entering, and where it goes. */
   entryItems?: RestockEntryItemView[]
+  /** The drinks to put in, for the right side when nothing is chosen (Yotaro 2026-11-27). */
+  paneItems?: RestockEntryItemView[]
   /** Study: drinks to take out, listed beside the ones to restock. */
   takeOutItems?: TakeOutItemView[]
   selectedCell: SelectedCell
@@ -179,6 +190,10 @@ export function RestockingBoardView({
   // Held for the whole lane-by-lane run.
   const [removingSku, setRemovingSku] = useState(false)
   const [noStockOpen, setNoStockOpen] = useState(false)
+  // The shelf map is off the first screen (Yotaro 2026-11-10): staff put
+  // drinks in wherever there is room, so it shows only when asked for, or
+  // while a red lane needs putting right.
+  const [shelfAsked, setShelfAsked] = useState(false)
   // The drink the full board was asked for over the guide; a new scan brings the guide back.
   const [boardSkuId, setBoardSkuId] = useState("")
   // The list was asked for over the guide; a new scan or placement brings the guide back.
@@ -204,7 +219,12 @@ export function RestockingBoardView({
   // Restock study: a drink looked up on the whole-shelf screen, and its picker.
   const [foundSkuId, setFoundSkuId] = useState("")
   const [findPicking, setFindPicking] = useState(false)
+  /** The record's row whose lanes the right side shows (Yotaro 2026-11-25). */
   const restocking = isRequestInProgress(restockRequest)
+  // Paused keeps the restocking screen, not the old list board (Yotaro
+  // 2026-11-24): the record stays on the left, resume is the one thing to do.
+  const paused = isActiveRequest(restockRequest) && !restocking
+  const session = restocking || paused
   // Starting restocking ends a lookup.
   if (restocking && skuRemoval) {
     setSkuRemoval(null)
@@ -349,21 +369,130 @@ export function RestockingBoardView({
       : undefined
   const detailColumnLabel =
     detailCell && detailRow ? getColumnLabel(detailCell, detailRow, "stock") : 0
+  // The map opens only when asked: the right pane now leads staff to a red
+  // lane (Yotaro 2026-11-11). Not while restocking at all (Yotaro
+  // 2026-11-18): a red lane's place shows by itself, and what went in is on
+  // the left, so the map has nothing left to answer then.
+  const shelfShown = shelfAsked && !session
+  const shelfSide = Boolean(removalSkuId) || Boolean(shownGuide)
+  const laneSkuId = (laneId: string) => {
+    const cell = findCell(board, laneId)
+    return cell ? (getCellSkuIds(cell)[0] ?? "") : ""
+  }
+  // The left panel's record of this visit (Yotaro 2026-11-20).
+  const restockLog = useRestockLog({
+    errorLaneIds,
+    laneAddedCounts,
+    laneSkuId,
+    lastScanAt,
+    now: now.getTime(),
+    restocking: session,
+    scannedSkuId,
+  })
+  // The newest red lane is the one shown on the right (Yotaro 2026-11-17).
+  const paneFixEvent = restockLog.events.find(
+    (event) => event.kind === "error" && !event.resolved
+  )
+  const newestErrorLaneId = paneFixEvent?.laneId ?? ""
+  // Paused for red lanes (entering with one pauses, as in Unity): they are
+  // fixed from the same pane, then resume is asked (Yotaro 2026-11-24).
+  const paneFixCell = session
+    ? findCell(board, newestErrorLaneId || fixLaneFirst)
+    : undefined
+  const paneFixSkuId = paneFixCell ? (getCellSkuIds(paneFixCell)[0] ?? "") : ""
+  const nextAction: NextAction = paneFixCell
+    ? {
+        kind: "fix",
+        index: 1,
+        total: errorLaneIds.length,
+        place: words.place(
+          getShelfPosition(board, paneFixCell.cabinet),
+          describeGuideLane(board, paneFixCell, paneFixSkuId),
+          paneFixSkuId
+        ),
+        skuIds: getCellSkuIds(paneFixCell),
+        summary: getLaneErrorSummary(paneFixCell.location),
+        onRecover: () => onRecoverLane(paneFixCell.id),
+      }
+    : // The last drink scanned is the top of the list on the left now
+      // (Yotaro 2026-11-17), so the right only asks for the next scan. No
+      // "finish" when every recommendation is met: the counts are only a
+      // guide, so staff decide when they are done (Yotaro 2026-11-18).
+      paused
+      ? { kind: "paused" }
+      : { kind: "scan" }
+  // No list while restocking (Yotaro 2026-11-16): it is for deciding what to
+  // bring in, which is done before starting. Only a removal or guide card
+  // keeps the side column. (The drinks to put in still show in the right
+  // pane, as "飲料を見る" lists them: Yotaro 2026-11-27.)
+  const listShown = !session || shelfSide
+  // Restocking with the record panel on the left: the robot and finish
+  // buttons move into the panel's foot, as a till's cart holds its pay
+  // button, so they sit on white (Yotaro 2026-11-18).
+  const panelMode = session && !shelfShown && !listShown
+  // Paused with every red lane fixed: ask to resume, as entering would. Only
+  // on the step from red to none, so a cancelled prompt is not asked again.
+  const [pausedRed, setPausedRed] = useState(false)
+  if (paused && hasErrorLanes && !pausedRed) setPausedRed(true)
+  if (!paused && pausedRed) setPausedRed(false)
+  useEffect(() => {
+    if (paused && pausedRed && !hasErrorLanes) {
+      setPausedRed(false)
+      onStartRestocking()
+    }
+  }, [hasErrorLanes, onStartRestocking, paused, pausedRed])
+  const paneFixShown =
+    !shelfShown && session && !entryItems && Boolean(paneFixCell)
+  // A drawer the app opened for a red lane (the popup's OK, the next lane)
+  // closes while the pane shows it, so it does not appear once the lane is
+  // put right.
+  useEffect(() => {
+    if (paneFixShown && laneDrawerId) {
+      onCloseLane()
+    }
+  }, [laneDrawerId, onCloseLane, paneFixShown])
   const showAgedNotice =
     agedStockRule !== undefined && agedLaneIds.size > 0 && !hasErrorLanes
 
+  // What the visit was asked for, per drink (Yotaro 2026-11-26, "2/3" on the
+  // record): the recommendation less the stock there was before this visit,
+  // the shelf now less what this visit put in and took out again.
+  const planOf = (skuId: string) => {
+    const row = recommendationRows.find((item) => item.skuId === skuId)
+    if (!row) {
+      return undefined
+    }
+    const current = restockLog.current
+    const net =
+      (current?.skuId === skuId ? current.count : 0) +
+      restockLog.events.reduce(
+        (sum, event) =>
+          event.skuId !== skuId
+            ? sum
+            : event.kind === "put"
+              ? sum + event.count
+              : event.kind === "remove"
+                ? sum - event.count
+                : sum,
+        0
+      )
+    return Math.max(0, row.recommendationCount - (row.currentCount - net))
+  }
+
   // Send waits for every red lane: one sent unfixed is a discrepancy. In the
   // study there is no start here: restocking starts from Home.
-  const actionButton = entryItems && !restocking ? null : (
-    <RestockingActionButton
-      blocked={Boolean(skuRemoval) || (restocking && hasErrorLanes)}
-      busyAction={busyAction}
-      restockRequest={restockRequest}
-      size={entryItems ? "lg" : "sm"}
-      onEndRestocking={onEndRestocking}
-      onStartRestocking={onStartRestocking}
-    />
-  )
+  const actionButton =
+    entryItems && !restocking ? null : (
+      <RestockingActionButton
+        blocked={Boolean(skuRemoval) || (restocking && hasErrorLanes)}
+        busyAction={busyAction}
+        hiddenWhilePaused={panelMode && paused}
+        restockRequest={restockRequest}
+        size={entryItems || panelMode ? "lg" : "sm"}
+        onEndRestocking={onEndRestocking}
+        onStartRestocking={onStartRestocking}
+      />
+    )
 
   const placementKey = lastAddedLaneId
     ? `${lastAddedLaneId}:${laneAddedCounts.get(lastAddedLaneId) ?? 0}`
@@ -487,6 +616,47 @@ export function RestockingBoardView({
     )
   }
 
+  const rightPane = paneFixShown && paneFixCell ? (
+      <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-4">
+        <RestockGuideScreen
+          embedded
+          stacked
+          cabinets={board}
+          errorCountByCabinet={errorCountByCabinet}
+          fixLead={
+            paneFixEvent ? (
+              <StackThumb
+                error
+                sku={skuById.get(paneFixEvent.skuId)}
+              />
+            ) : undefined
+          }
+          fix={{
+            cell: paneFixCell,
+            left: errorLaneIds.length,
+            otherCellIds: errorLaneIds.filter(
+              (id) => id !== paneFixCell.id
+            ),
+            summary: getLaneErrorSummary(paneFixCell.location),
+            skuId: paneFixEvent?.skuId || undefined,
+            onRecover: () => onRecoverLane(paneFixCell.id),
+          }}
+          scannedDrink={null}
+          skuById={skuById}
+          onFixErrors={askFix}
+          onShowList={() => setShelfAsked(true)}
+        />
+      </section>
+    ) : (
+      !shelfShown && (
+        <NextActionPane
+          action={nextAction}
+          items={paneItems}
+          skuById={skuById}
+        />
+      )
+    )
+
   // Restock study: its own whole-shelf screen in place of this board.
   const studyBoard = entryItems !== undefined
 
@@ -494,7 +664,7 @@ export function RestockingBoardView({
     <section
       className={cn(
         "grid min-h-0 min-w-0 flex-1 gap-3",
-        studyBoard
+        studyBoard || panelMode
           ? "grid-rows-[minmax(0,1fr)]"
           : "grid-rows-[auto_minmax(0,1fr)]"
       )}
@@ -525,169 +695,258 @@ export function RestockingBoardView({
         />
       ) : (
         <>
-          <div className="grid shrink-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <CabinetTabs
-              board={board}
-              kind="stock"
-              summaries={cabinetSummaries}
-              value={cabinet?.cabinet}
-              onChange={setCabinet}
-            />
+          {!panelMode && (
+            <div className="grid shrink-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
+              {shelfShown ? (
+                <CabinetTabs
+                  board={board}
+                  kind="stock"
+                  summaries={cabinetSummaries}
+                  value={cabinet?.cabinet}
+                  onChange={setCabinet}
+                />
+              ) : (
+                <span />
+              )}
 
-            <div className={cn("grid gap-2", "grid-flow-col")}>
-              {!guiding && entryItems && (
-                <Button
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setEntryBoardShown(false)}
-                >
-                  {t("restockEntryBack")}
-                </Button>
-              )}
-              {guiding && (
-                <Button
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setBoardSkuId("")}
-                >
-                  {t("restockGuideShowGuide")}
-                </Button>
-              )}
-              <RobotArmControl {...robotArm} />
-              {!restocking && (
-                <Button
-                  disabled={Boolean(skuRemoval)}
-                  icon={<Search />}
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setSkuRemoval({ picking: true, skuId: "" })}
-                >
-                  {t("skuRemovalFind")}
-                </Button>
-              )}
-              {/* A lookup holds restocking back. Lane errors do not: pressing
+              <div className={cn("grid gap-2", "grid-flow-col")}>
+                {!guiding && entryItems && (
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setEntryBoardShown(false)}
+                  >
+                    {t("restockEntryBack")}
+                  </Button>
+                )}
+                {guiding && (
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setBoardSkuId("")}
+                  >
+                    {t("restockGuideShowGuide")}
+                  </Button>
+                )}
+                {!restocking && (
+                  <Button
+                    icon={<LayoutGrid />}
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setShelfAsked((asked) => !asked)}
+                  >
+                    {t(shelfAsked ? "restockShelfHide" : "restockShelfShow")}
+                  </Button>
+                )}
+                <RobotArmControl {...robotArm} />
+                {!restocking && (
+                  <Button
+                    disabled={Boolean(skuRemoval)}
+                    icon={<Search />}
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setSkuRemoval({ picking: true, skuId: "" })}
+                  >
+                    {t("skuRemovalFind")}
+                  </Button>
+                )}
+                {/* A lookup holds restocking back. Lane errors do not: pressing
               explains them. */}
-              {actionButton}
-            </div>
-          </div>
-
-          <div className="grid min-h-0 grid-cols-1 grid-rows-[auto_minmax(22rem,1fr)] gap-4 overflow-y-auto lg:grid-cols-[250px_minmax(0,1fr)] lg:grid-rows-1 lg:overflow-visible xl:grid-cols-[360px_minmax(0,1fr)]">
-            <aside className="grid grid-rows-[auto_minmax(0,16rem)] gap-2 lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)]">
-              <div className="grid gap-2">
-                {removalSkuId ? (
-                  <>
-                    <PanelTitle size="sm" title={t("skuRemovalTitle")} />
-                    <SkuRemovalPanel
-                      canRemoveAll={FEATURES.canRemoveAllSpecificDrink}
-                      count={removalCount}
-                      removalBlock={removalBlock}
-                      removing={removingSku}
-                      sku={skuById.get(removalSkuId)}
-                      skuId={removalSkuId}
-                      onCancel={() => setSkuRemoval(null)}
-                      onRemoveAll={() => {
-                        setRemovingSku(true)
-                        // Done or not, the lookup ends.
-                        void onRemoveSku(removalSkuId).finally(() => {
-                          setRemovingSku(false)
-                          setSkuRemoval(null)
-                        })
-                      }}
-                    />
-                  </>
-                ) : (
-                  <>
-                    {shownGuide && (
-                      <RestockGuideCard guide={shownGuide} skuById={skuById} />
-                    )}
-                    <PanelTitle size="sm" title={t("scannedDrinkTitle")} />
-                    <ScannedDrinkCard
-                      currentCount={scannedCurrentCount}
-                      row={recommendationRows.find(
-                        (row) => row.skuId === scannedSkuId
-                      )}
-                      sku={skuById.get(scannedSkuId)}
-                      skuId={scannedSkuId}
-                    />
-                  </>
-                )}
-                <PanelTitle size="sm" title={t("recommendationListTitle")} />
-                {showAgedNotice && (
-                  <p className="mt-1 rounded-sm bg-warning-subtle p-2 text-xs font-bold text-primary">
-                    {t("agedStockNotice", {
-                      days: agedStockRule.thresholdDays,
-                    })}
-                  </p>
-                )}
-              </div>
-
-              <RecommendationTable
-                highlightedSkuId={scannedSkuId}
-                label={t("recommendationListTitle")}
-                loading={recommendationsLoading}
-                readFailed={recommendationsReadFailed}
-                reloading={busyAction === "load-recommendations"}
-                rows={recommendationRows}
-                onReload={onReloadRecommendations}
-              />
-            </aside>
-
-            <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
-              <div className="flex min-w-0 items-center justify-between gap-3">
-                <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-                  <PanelTitle size="sm" title={t("common:shelf.stock")} />
-                  <span className="text-xs font-bold text-secondary">
-                    {t("stockTotalDrinks", { count: totalDrinks })}
-                  </span>
-                  {notOnDisplayDrinks > 0 && (
-                    <span className="rounded-sm bg-warning-subtle px-2 text-xs font-bold text-primary">
-                      {t("stockDrinksNotOnDisplay", {
-                        count: notOnDisplayDrinks,
+                <div className="flex flex-col items-end gap-1">
+                  {actionButton}
+                  {/* Not while the pane shows the red lane itself (Yotaro
+                    2026-11-16): the pane already says it. */}
+                  {restocking && hasErrorLanes && !paneFixShown && (
+                    <p className="text-base font-bold text-error">
+                      {t("restockFinishBlocked", {
+                        count: errorLaneIds.length,
                       })}
-                    </span>
+                    </p>
                   )}
                 </div>
-                <LaneLegend present={presentLaneStates} />
               </div>
-              <section className="min-h-0 min-w-0 overflow-hidden rounded-lg bg-subtle p-2">
-                <ShelfGrid
-                  cabinet={cabinet}
-                  kind="stock"
-                  layout="fill"
-                  renderCell={(cell, row) => (
-                    <StockLane
-                      addedCount={laneAddedCounts.get(cell.id)}
-                      aged={agedLaneIds.has(cell.id)}
-                      cell={cell}
-                      columnLabel={getColumnLabel(cell, row, "stock")}
-                      guideRole={getGuideRole(cell.id, row.row)}
-                      lastAdded={cell.id === lastAddedLaneId}
-                      misplaced={shownMisplacedLaneIds.has(cell.id)}
-                      restockingPlacement={boardPlacement}
-                      selected={cell.id === selectedId}
-                      selectedCellScrollSignal={selectedCellScrollSignal}
-                      skuById={skuById}
-                      toRemoveCount={
-                        cell.location
-                          ? countLaneSku(cell.location, removalSkuId)
-                          : 0
-                      }
-                      onSelect={() => onOpenLane(cell.id)}
+            </div>
+          )}
+
+          <div
+            className={cn(
+              "grid min-h-0 grid-cols-1 gap-4",
+              shelfShown && !shelfSide
+                ? "grid-rows-1"
+                : shelfShown
+                  ? "grid-rows-[auto_minmax(22rem,1fr)] overflow-y-auto lg:grid-cols-[250px_minmax(0,1fr)] lg:grid-rows-1 lg:overflow-visible xl:grid-cols-[360px_minmax(0,1fr)]"
+                  : listShown
+                    ? "grid-cols-2 grid-rows-1"
+                    : session
+                      ? // the list as narrow as it can be, so the red lane's
+                        // contents get the width (Yotaro 2026-11-19), 24px
+                        // narrower still (Yotaro 2026-11-30)
+                        "grid-cols-[calc(11rem_-_24px)_minmax(0,1fr)] grid-rows-1"
+                      : "grid-cols-1 grid-rows-1"
+            )}
+          >
+            {/* With the shelf open, the list goes away and the map takes the
+                full width (Yotaro 2026-11-11). Only a removal or guide card
+                keeps the side column. */}
+            {(!shelfShown || shelfSide) && listShown && (
+              <aside className="grid grid-rows-[auto_minmax(0,16rem)] gap-6 lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)]">
+                <div className="grid gap-6">
+                  {removalSkuId ? (
+                    <>
+                      <PanelTitle size="sm" title={t("skuRemovalTitle")} />
+                      <SkuRemovalPanel
+                        canRemoveAll={FEATURES.canRemoveAllSpecificDrink}
+                        count={removalCount}
+                        removalBlock={removalBlock}
+                        removing={removingSku}
+                        sku={skuById.get(removalSkuId)}
+                        skuId={removalSkuId}
+                        onCancel={() => setSkuRemoval(null)}
+                        onRemoveAll={() => {
+                          setRemovingSku(true)
+                          // Done or not, the lookup ends.
+                          void onRemoveSku(removalSkuId).finally(() => {
+                            setRemovingSku(false)
+                            setSkuRemoval(null)
+                          })
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {shownGuide && (
+                        <RestockGuideCard
+                          guide={shownGuide}
+                          skuById={skuById}
+                        />
+                      )}
+                      {/* No scanned-drink card (Yotaro 2026-11-10): the scan
+                        happens in the walk-in, away from the screen, and the
+                        voice says how many more. The list's row shows it. */}
+                    </>
+                  )}
+                  {!shelfShown && (
+                    <PanelTitle
+                      size="display"
+                      title={t("recommendationListTitle")}
                     />
                   )}
-                />
-              </section>
-            </div>
+                  {!shelfShown && showAgedNotice && (
+                    <p className="mt-1 rounded-sm bg-warning-subtle p-2 text-base font-bold text-primary">
+                      {t("agedStockNotice", {
+                        days: agedStockRule.thresholdDays,
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                {!shelfShown && (
+                  <RecommendationTable
+                    highlightedSkuId={scannedSkuId}
+                    label={t("recommendationListTitle")}
+                    loading={recommendationsLoading}
+                    readFailed={recommendationsReadFailed}
+                    reloading={busyAction === "load-recommendations"}
+                    rows={recommendationRows}
+                    onReload={onReloadRecommendations}
+                  />
+                )}
+              </aside>
+            )}
+
+            {/* Option B (Yotaro 2026-11-17): what went in on the left, what
+                to do now on the right. */}
+            {session && !shelfShown && !listShown && (
+              <RestockedStack
+                current={restockLog.current}
+                events={restockLog.events}
+                planOf={planOf}
+                // The red lane the right shows reads as the row chosen here
+                // (Yotaro 2026-11-27).
+                selectedId={paneFixShown ? paneFixEvent?.id : undefined}
+                skuById={skuById}
+                // The robot's up/down is left out for now: stacked over
+                // "完了する" it read oddly to the team (Yotaro 2026-11-30).
+                footer={
+                  <>
+                    {actionButton}
+                    {hasErrorLanes && !paneFixShown && (
+                      <p className="text-base font-bold text-error">
+                        {t("restockFinishBlocked", {
+                          count: errorLaneIds.length,
+                        })}
+                      </p>
+                    )}
+                  </>
+                }
+              />
+            )}
+
+            {/* A red lane while restocking (Yotaro 2026-11-16): the guide's
+                fix view (shelf front, zoom with leader lines, what to do)
+                inside the pane, in place of the scan prompt. */}
+            {rightPane}
+            {shelfShown && (
+              <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                    <PanelTitle size="sm" title={t("common:shelf.stock")} />
+                    <span className="text-base font-bold text-secondary">
+                      {t("stockTotalDrinks", { count: totalDrinks })}
+                    </span>
+                    {notOnDisplayDrinks > 0 && (
+                      <span className="rounded-sm bg-warning-subtle px-2 text-base font-bold text-primary">
+                        {t("stockDrinksNotOnDisplay", {
+                          count: notOnDisplayDrinks,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <LaneLegend present={presentLaneStates} />
+                </div>
+                <section className="min-h-0 min-w-0 overflow-hidden rounded-lg bg-subtle p-2">
+                  <ShelfGrid
+                    cabinet={cabinet}
+                    kind="stock"
+                    layout="fill"
+                    renderCell={(cell, row) => (
+                      <StockLane
+                        addedCount={laneAddedCounts.get(cell.id)}
+                        aged={agedLaneIds.has(cell.id)}
+                        cell={cell}
+                        columnLabel={getColumnLabel(cell, row, "stock")}
+                        guideRole={getGuideRole(cell.id, row.row)}
+                        lastAdded={cell.id === lastAddedLaneId}
+                        misplaced={shownMisplacedLaneIds.has(cell.id)}
+                        restockingPlacement={boardPlacement}
+                        selected={cell.id === selectedId}
+                        selectedCellScrollSignal={selectedCellScrollSignal}
+                        skuById={skuById}
+                        toRemoveCount={
+                          cell.location
+                            ? countLaneSku(cell.location, removalSkuId)
+                            : 0
+                        }
+                        onSelect={() => onOpenLane(cell.id)}
+                      />
+                    )}
+                  />
+                </section>
+              </div>
+            )}
           </div>
         </>
       )}
 
       <LaneDetailDrawer
         agedStockRule={agedStockRule}
-        cell={detailCell}
+        // The pane already shows the red lane and what to do (Yotaro
+        // 2026-11-16); the drawer opens only from the whole shelf.
+        cell={paneFixShown ? undefined : detailCell}
         checkingLane={busyAction === "check-lane"}
         columnLabel={detailColumnLabel}
         errorLaneCount={errorLaneIds.length}

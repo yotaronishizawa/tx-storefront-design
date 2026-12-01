@@ -1,23 +1,21 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import {
   Bot,
   CalendarCheck,
   CircleHelp,
   CupSoda,
-  House,
   Settings2,
   WifiOff,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { LanguageMenu } from "~/components/language/language-menu"
 import { APP_ENVIRONMENT_LABEL } from "~/config/app"
 import { ROUTES } from "~/config/routes"
 import { Button } from "~/core"
 import { cn } from "~/utils/cn"
-import type { Language } from "~/utils/i18n"
 import { isSamePathname } from "~/utils/pathname"
+import { CurtainIcon } from "~/views/store/curtain-dialog"
 
 /**
  * The owner-facing work report's entry. Hidden: the report is still being
@@ -33,13 +31,13 @@ export function AppHeaderView({
   pathname,
   onDrinkRefundOpen,
   onHowToUse,
-  onLanguageChange,
   onSettings,
   onHome,
   onWorkReport,
   leading,
   onRobotStatus,
   robotStatus,
+  onCurtain,
 }: {
   isOnline: boolean
   isVideoTutorialOpen: boolean
@@ -47,7 +45,6 @@ export function AppHeaderView({
   pathname: string
   onDrinkRefundOpen?: () => void
   onHowToUse: () => void
-  onLanguageChange: (language: Language) => void
   /** Kept for the shell; the help now reads the manual in the app. */
   onManualDocumentOpen?: () => void
   onSettings: () => void
@@ -58,13 +55,23 @@ export function AppHeaderView({
   onRobotStatus: () => void
   /** The robot's state in a word, coloured as on the idle screen. */
   robotStatus: { label: string; tone: "moving" | "rest" | "cause" }
+  /** Curtain popup. Language moved to Settings to make room (Yotaro 2026-11-28). */
+  /** Absent where the store has no curtain: the button is not shown. */
+  onCurtain?: () => void
   /** Status shown after the logo (scanner state). */
   leading?: ReactNode
 }) {
   const { t } = useTranslation(["app", "common"])
-  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false)
 
-  const isHome = isSamePathname(pathname, ROUTES.home().pathname)
+  // Two kinds, apart (Yotaro 2026-12-01, design catchup): what staff move in
+  // the walk-in (the robot, the curtain) on one grey plate, the same place on
+  // every page; the app's own tools (how to use, refund, settings) after it as
+  // icon-only circles.
+  const toolClass = (active: boolean) =>
+    cn(
+      "grid size-11 place-items-center rounded-full bg-subtle",
+      active && "ring-2 ring-primary"
+    )
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-default bg-default px-3 sm:h-18 sm:px-6">
@@ -77,20 +84,16 @@ export function AppHeaderView({
           type="button"
           onClick={onHome}
         >
+          {/* The logo is the way home on every page; no separate Home label,
+              so the header looks the same everywhere. */}
           <img
             alt="TX"
             className="size-8 shrink-0 object-contain sm:size-9"
             draggable={false}
             src="/tx-logo-dark.png"
           />
-          {!isHome && (
-            <span className="flex items-center gap-2 text-sm font-bold sm:text-base">
-              <House className="size-5" />
-              <span className="hidden sm:inline">{t("common:nav.home")}</span>
-            </span>
-          )}
           {APP_ENVIRONMENT_LABEL && (
-            <span className="rounded-md bg-default px-2 py-1 text-xs font-bold text-secondary">
+            <span className="rounded-md bg-default px-2 py-1 text-base font-bold text-secondary">
               {APP_ENVIRONMENT_LABEL}
             </span>
           )}
@@ -99,7 +102,7 @@ export function AppHeaderView({
       </div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
         {!isOnline && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-error-subtle p-2 text-sm font-bold text-error">
+          <span className="inline-flex items-center gap-1 rounded-md bg-error-subtle p-2 text-base font-bold text-error">
             <WifiOff className="size-4" />
             <span className="hidden sm:inline">{t("offlineMode")}</span>
           </span>
@@ -111,7 +114,7 @@ export function AppHeaderView({
             type="button"
             onClick={onWorkReport}
             className={cn(
-              "flex min-h-11 items-center gap-2 rounded-full border-2 border-strong px-3 text-sm font-bold sm:px-4",
+              "flex min-h-11 items-center gap-2 rounded-full border-2 border-strong px-3 text-base font-bold sm:px-4",
               isSamePathname(pathname, ROUTES.workReport().pathname) &&
                 "ring-2 ring-primary"
             )}
@@ -121,61 +124,65 @@ export function AppHeaderView({
             <span className="hidden sm:inline">{t("workReport")}</span>
           </Button>
         )}
-        {/* The one way into the robot: its status, and stop or start. No
-            power icon of its own, so it does not invite "stop first". */}
-        <Button
-          variant="unstyled"
-          size="unstyled"
-          type="button"
-          onClick={onRobotStatus}
-          className={cn(
-            "flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-bold sm:px-4",
-            robotStatus.tone === "moving"
-              ? "bg-success text-inverse"
-              : robotStatus.tone === "cause"
-                ? "bg-error text-inverse"
-                : "bg-subtle text-primary"
+        <div className="flex items-center gap-1 rounded-full bg-subtle p-1">
+          {/* The one way into the robot: its status, and stop or start. No
+              power icon of its own, so it does not invite "stop first". */}
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            type="button"
+            onClick={onRobotStatus}
+            className={cn(
+              "flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-bold sm:px-4",
+              robotStatus.tone === "moving"
+                ? "bg-success text-inverse"
+                : robotStatus.tone === "cause"
+                  ? "bg-error text-inverse"
+                  : "bg-default text-primary"
+            )}
+            aria-label={`${t("workflow.home.showIdle")}: ${robotStatus.label}`}
+          >
+            <Bot className="size-5" />
+            <span className="hidden sm:inline">{robotStatus.label}</span>
+          </Button>
+          {onCurtain && (
+            <Button
+              variant="unstyled"
+              size="unstyled"
+              type="button"
+              onClick={onCurtain}
+              className="flex min-h-11 items-center gap-2 rounded-full bg-default px-3 text-base font-bold sm:px-4"
+              aria-label={t("workflow.curtain.title")}
+            >
+              <CurtainIcon />
+              <span className="hidden sm:inline">
+                {t("workflow.curtain.title")}
+              </span>
+            </Button>
           )}
-          aria-label={`${t("workflow.home.showIdle")}: ${robotStatus.label}`}
-        >
-          <Bot className="size-5" />
-          <span className="hidden sm:inline">{robotStatus.label}</span>
-        </Button>
+        </div>
         <Button
           variant="unstyled"
           size="unstyled"
           type="button"
           onClick={onHowToUse}
-          className={cn(
-            "flex min-h-11 items-center gap-2 rounded-full bg-subtle px-3 text-sm font-bold sm:px-4",
-            isVideoTutorialOpen && "ring-2 ring-primary"
-          )}
+          className={toolClass(isVideoTutorialOpen)}
           aria-label={t("howToUse")}
         >
           <CircleHelp className="size-5" />
-          <span className="hidden sm:inline">{t("howToUse")}</span>
         </Button>
         {onDrinkRefundOpen && (
           <Button
             variant="unstyled"
             size="unstyled"
             type="button"
-            className="flex min-h-11 items-center gap-2 rounded-full bg-subtle px-3 text-sm font-bold"
+            className={toolClass(false)}
             aria-label={t("drinkRefund")}
             onClick={onDrinkRefundOpen}
           >
             <CupSoda className="size-5" />
-            <span className="hidden sm:inline">{t("drinkRefund")}</span>
           </Button>
         )}
-        <LanguageMenu
-          open={isLanguageMenuOpen}
-          onChange={(language) => {
-            onLanguageChange(language)
-            setIsLanguageMenuOpen(false)
-          }}
-          onToggle={() => setIsLanguageMenuOpen((current) => !current)}
-        />
         <Button
           variant="unstyled"
           size="unstyled"
@@ -183,10 +190,8 @@ export function AppHeaderView({
           onClick={onSettings}
           aria-label={`${t("common:nav.settings")}: ${selectedStoreName}`}
           title={selectedStoreName}
-          className={cn(
-            "grid size-11 place-items-center rounded-full bg-subtle",
-            isSamePathname(pathname, ROUTES.settings().pathname) &&
-              "ring-2 ring-primary"
+          className={toolClass(
+            isSamePathname(pathname, ROUTES.settings().pathname)
           )}
         >
           <Settings2 className="size-5" />

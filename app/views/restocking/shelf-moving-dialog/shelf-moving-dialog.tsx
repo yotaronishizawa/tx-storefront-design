@@ -13,10 +13,14 @@ export function ShelfMovingDialog({ open }: { open: boolean }) {
   return (
     <Dialog.Popup open={open} role="alertdialog">
       <div className="flex items-center gap-4">
-        <Loader2
-          aria-hidden
-          className="size-8 shrink-0 animate-spin text-primary-text"
-        />
+        {/* Clipped: the spinning square's corners would overflow the
+            popup's scrolling content and show a scrollbar. */}
+        <span className="size-8 shrink-0 overflow-hidden">
+          <Loader2
+            aria-hidden
+            className="size-8 animate-spin text-primary-text"
+          />
+        </span>
         {/* Bold: it tells staff to stay out while the shelves move. */}
         <Dialog.Message className="text-left">
           {t("smartShelfMovingStayOut")}

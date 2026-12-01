@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>記録の行 3案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;height:820px;display:flex;gap:28px;padding:24px}
+.col{display:flex;flex-direction:column;gap:10px}
+.cap{font-size:20px;font-weight:800}
+.panel{width:190px;height:700px;background:#fff;border:2px solid #e5e5e5;display:flex;flex-direction:column}
+.panel h2{font-size:22px;padding:22px 16px 12px}
+.top{display:flex;align-items:center;gap:8px;padding:6px 12px 14px;border-bottom:2px solid #e5e5e5}
+.row{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 16px;border-bottom:1px solid #e5e5e5}
+.th{display:flex;align-items:flex-end;justify-content:center;width:32px;height:56px;flex-shrink:0}
+.th img{width:32px;object-fit:contain;object-position:bottom;mix-blend-mode:multiply}
+.lbl{font-size:18px;font-weight:700}
+.time{font-size:16px;color:#b0b0b0;font-weight:500}
+.num{margin-left:auto;font-size:22px;font-weight:700}
+.chev{font-size:28px;color:#8a8a8a;font-weight:400;line-height:1;margin-left:2px}
+.foot{margin-top:auto;border-top:1px solid #e5e5e5;padding:24px 16px}
+.btn{display:flex;align-items:center;justify-content:center;height:60px;border-radius:8px;font-size:20px;font-weight:700;background:#f5c33b}
+.boxrow{margin:6px 10px;border:2px solid #d4d4d4;border-radius:10px;border-bottom:2px solid #d4d4d4}
+.look{display:flex;align-items:center;justify-content:center;height:44px;margin:0 12px 12px;border:2px solid #171717;border-radius:8px;font-size:18px;font-weight:700}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const topRow=(extra='',chev=false)=>`<div class="top" style="${extra}"><div class="th" style="width:56px;height:112px"><img style="width:56px;height:100%" src="${D('water')}"></div><div><div style="font-size:34px;font-weight:800;line-height:1">+1</div><div class="lbl" style="margin-top:6px">補充</div><div class="time">15:33</div></div>${chev?'<span class="chev" style="margin-left:auto">›</span>':''}</div>`;
+const row=(d,n,h,chev=false,cls='')=>`<div class="row ${cls}"><div class="th"><img style="height:${h}px" src="${D(d)}"></div><div><div class="lbl">補充</div><div class="time">15:33</div></div><span class="num">+${n}</span>${chev?'<span class="chev">›</span>':''}</div>`;
+const panel=(inner)=>`<div class="panel"><h2>補充の記録</h2>${inner}<div class="foot"><div class="btn">完了する</div></div></div>`;
+document.body.innerHTML=[
+ ['1. 右端に「›」', panel(topRow('',true)+row('cola',1,40,true)+row('tea',3,52,true))],
+ ['2. 行をボタンの形に', panel(`<div class="boxrow">${topRow('border:0')}</div><div class="boxrow">${row('cola',1,40,false,'').replace('class="row "','class="row" style="border:0"')}</div><div class="boxrow">${row('tea',3,52).replace('class="row "','class="row" style="border:0"')}</div>`)],
+ ['3. 一番上だけ「レーンを見る」', panel(topRow('border-bottom:0')+'<div class="look">レーンを見る</div><div style="border-bottom:2px solid #e5e5e5"></div>'+row('cola',1,40)+row('tea',3,52))],
+].map(([c,p])=>`<div class="col"><div class="cap">${c}</div>${p}</div>`).join('');
+</script>
+</body></html>

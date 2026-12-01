@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>棚タブ 5案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;color:#171717;background:#f4f4f4;width:1180px;padding:20px 28px}
+.v{display:grid;grid-template-columns:330px 1fr;align-items:center;gap:24px;padding:18px 0;border-bottom:1px solid #ddd}
+.v h3{font-size:22px;font-weight:800}
+.v p{font-size:18px;color:#555;margin-top:4px;line-height:1.4}
+.row{display:flex;align-items:flex-start;gap:12px}
+.t{width:64px;height:84px;border-radius:8px;background:#d4d4d4;display:flex;align-items:center;justify-content:center;position:relative}
+.t.on{background:#525252}
+.u{width:68px;height:6px;border-radius:3px;margin-top:6px}
+.on+.u{background:#171717}
+.col{display:flex;flex-direction:column;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;background:#fff}
+.dots{display:flex;flex-direction:column;gap:6px}
+img{mix-blend-mode:multiply}@keyframes bl{50%{opacity:0}}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const door=(flip)=>`<svg width="48" height="48" viewBox="0 0 24 24" style="${flip?'transform:scaleX(-1)':''};margin-top:18px" fill="#171717"><path d="M3 21v-2h2V4h9v1h5v14h2v2h-4V7h-3v14H3zm4-2h5V6H7v13zm3-6.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" fill-rule="evenodd"/></svg>`;
+const tab=(on,inner,extra='')=>`<div class="col"><div class="t ${on?'on':''}" style="${extra}">${inner}</div><div class="u"></div></div>`;
+const cnt=[1,2,0];
+const V=[];
+const has=[1,1,0];
+const badge=(col,extra='')=>`<span style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:${col};border:3px solid #f4f4f4;${extra}"></span>`;
+const set=(fn)=>door()+has.map((h,i)=>fn(h,i===0)).join('');
+V.push(['1. 赤い丸','この飲料がある棚の右上に赤い丸。通知の印としていちばん見慣れた形',
+ set((h,on)=>tab(on,h?badge('#e5484d'):''))]);
+V.push(['2. 黒い丸','形は1と同じで色を黒に。赤は「エラー」に取っておく',
+ set((h,on)=>tab(on,h?badge('#171717'):''))]);
+V.push(['3. マップと同じ点滅','右上の丸が、マップの候補のレーンと同じ周期で点滅。「ここにも点滅しているものがある」とつながる',
+ set((h,on)=>tab(on,h?badge('#171717','animation:bl 1s steps(1) infinite'):''))]);
+V.push(['4. 丸なし・塗りの有無','入っている棚は塗り、入っていない棚は点線の枠だけ（押せない）。印を足さず、形の差で',
+ door()+has.map((h,i)=>h?tab(i===0,''):`<div class="col"><div class="t" style="background:transparent;border:2px dashed #c4c4c4"></div><div class="u"></div></div>`).join('')]);
+V.push(['5. 飲料の写真の丸','右上の丸の中にその飲料の写真。何が入っているかも同時に分かる',
+ set((h,on)=>tab(on,h?`<span style="position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #171717;display:flex;align-items:center;justify-content:center;overflow:hidden"><img style="height:28px" src="${D('tea')}"></span>`:''))]);
+document.body.innerHTML=V.map(([h,p,c])=>`<div class="v"><div><h3>${h}</h3><p>${p}</p></div><div class="row">${c}</div></div>`).join('');
+</script>
+</body></html>

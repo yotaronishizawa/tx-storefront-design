@@ -27,42 +27,43 @@ export function createDisplayLocations(skus) {
  * The restock study's shelves (`study.mjs`): three cabinets, the first with
  * the seed's lanes, filled as real shelves are: gaps, full lanes, mixed
  * lanes, blocked lanes. Rows run top (5) to bottom (1), lanes left to right.
- * `C6` is six colas, `_` an empty lane, `X` a blocked empty lane, `T2+F3` two
- * teas in front of three coffees. Lemon soda is on no lane; coffee is only
- * behind tea, in a mixed lane. Row 1 is tall enough only for 2L bottles,
- * so it holds the 2L water and tea (`W`, `O`) and nothing else, and they
- * stand nowhere higher. A lane holds 8 drinks (the app's
- * STUDY_LANE_CAPACITY), so none starts with more.
+ * `C6` is six colas, `_` an empty lane, `X` a blocked empty lane, `C2+F3` two
+ * colas in front of three coffees. Each row holds one size, as staff stock
+ * it (Yotaro 2026-11-24): row 1 only 2L bottles (`W`, `O`), rows 2–3 cans
+ * (`C`, `E`, `F`, `G`), rows 4–5 bottles (`S`, `K`, `T`, `M`). Lemon soda is
+ * on no lane; coffee is only behind cola, in a mixed lane; grape is in one
+ * lane. A lane holds 8 drinks (the app's STUDY_LANE_CAPACITY), so none
+ * starts with more.
  */
 const STUDY_SHELVES = [
   {
     cabinet: 1,
     rows: {
-      5: "S8 S8 S8 S5 _ K7 K8 K3 _ S8 S6 S2 _ M4 M8",
-      4: "T8 T8 T7 _ C8 C6 _ X _ M5 T2+F3 E8 E8 _ K4",
-      3: "K6 K2 S8 G1 _ E8 E3 T8 T8 _ T4 C1+S4 _ M8 M2",
-      2: "S8 S8 S5 _ E3 E6 K4 K8 _ C6 M8 M7 _ T3 T8",
-      1: "W6 W6 W4 _ O5 O3 _ W6 W2 _ O1",
+      5: "S8 S8 S8 S5 _ K7 K8 K3 _ S8 S6 S2 _ M4 M8 K5",
+      4: "T8 T8 T7 _ S8 S6 _ X _ M5 T2+M3 K8 K8 _ K4 _",
+      3: "E6 E2 C8 G1 _ E8 E3 C8 C8 _ C4 C2+F3 _ E8 E2 E6",
+      2: "C8 C8 C5 _ E3 E6 E4 E8 _ C6 E8 E7 _ C3 C8 _",
+      1: "W6 W6 W4 _ O5 O3 _ W6 W2 _ O1 W3",
     },
   },
   {
     cabinet: 2,
     rows: {
-      5: "K8 K8 K6 _ _ S8 S7 S3 _ E8 E5 _ M8 M8 M3",
-      4: "S8 S7 _ C8 C2 _ _ T8 T8 T1 _ K8 K8 K8 _",
-      3: "E8 E8 E8 E2 _ K5 _ M2+T3 _ S6 S6 _ E4 _ M6",
-      2: "C8 C8 _ T6 T6 _ K8 K8 _ S3 _ K8 K8 _ E2",
-      1: "W6 W6 W6 _ O6 O6 _ W5 _ W4 _",
+      5: "K8 K8 K6 _ _ S8 S7 S3 _ K8 K5 _ M8 M8 M3 _",
+      4: "S8 S7 _ S8 S2 _ _ T8 T8 T1 _ K8 K8 K8 _ M4",
+      3: "E8 E8 E8 E2 _ E5 _ C2+E3 _ C6 C6 _ E4 _ E6 _",
+      2: "C8 C8 _ C6 C6 _ E8 E8 _ C3 _ E8 E8 _ E2 C8",
+      1: "W6 W6 W6 _ O6 O6 _ W5 _ W4 _ O4",
     },
   },
   {
     cabinet: 3,
     rows: {
-      5: "M8 M4 _ _ E8 E8 _ C7 C7 _ K3 _ _ S6 S8",
-      4: "_ _ T5 T8 _ S8 S8 _ _ M2 _ C1 _ T8 T8",
-      3: "E6 E6 _ _ _ _ K7 _ T5 T5 _ K7 _ _ C3",
-      2: "T8 _ _ S8 S8 _ M5 _ S8 S8 _ _ E8 _ K2",
-      1: "_ O6 O6 _ W5 _ W4 _ _ W6 W3",
+      5: "M8 M4 _ _ K8 K8 _ S7 S7 _ K3 _ _ S6 S8 _",
+      4: "_ _ T5 T8 _ S8 S8 _ _ M2 _ S1 _ T8 T8 K6",
+      3: "E6 E6 _ _ _ _ E7 _ C5 C5 _ E7 _ _ C3 _",
+      2: "C8 _ _ C8 C8 _ E5 _ C8 C8 _ _ E8 _ E2 _",
+      1: "_ O6 O6 _ W5 _ W4 _ _ W6 W3 _",
     },
   },
 ]
@@ -149,7 +150,7 @@ export function createStudyStockLocations() {
   for (const { cabinet, rows } of STUDY_SHELVES) {
     for (let row = 1; row <= 5; row += 1) {
       const codes = rows[row].split(" ")
-      if (codes.length !== (row === 1 ? 11 : 15)) {
+      if (codes.length !== (row === 1 ? 12 : 16)) {
         throw new Error(
           `Study shelf ${cabinet} row ${row}: ${codes.length} lanes`
         )
@@ -183,18 +184,31 @@ export function createStudyStockLocations() {
   return locations
 }
 
-/** One cabinet: row 1 has 11 lanes, rows 2–5 have 15. Ids `S1-R<row>-L<lane>`. */
+const ROW_KINDS = {
+  1: ["SIM-WATER", "SIM-ORANGE"],
+  2: ["SIM-COLA", "SIM-ENERGY", "SIM-COFFEE"],
+  3: ["SIM-COLA", "SIM-ENERGY", "SIM-COFFEE"],
+  4: ["SIM-SPORTS", "SIM-TEA", "SIM-SPARKLING", "SIM-LEMON", "SIM-MILKTEA"],
+  5: ["SIM-SPORTS", "SIM-TEA", "SIM-SPARKLING", "SIM-LEMON", "SIM-MILKTEA"],
+}
+
+/** One cabinet: row 1 has 12 lanes, rows 2–5 have 16, as the real stock shelf (Yotaro 2026-11-20). Ids `S1-R<row>-L<lane>`. */
 export function createStockLocations(skus) {
   const locations = []
   let hardwareCellIndex = 0
   for (let row = 1; row <= 5; row += 1) {
-    const laneCount = row === 1 ? 11 : 15
+    const laneCount = row === 1 ? 12 : 16
     for (let column = 1; column <= laneCount; column += 1) {
-      // SIM-GRAPE (last) appears in one lane only; every other lane cycles the rest.
+      // One size a row, as staff stock it (Yotaro 2026-11-24): 2L only in
+      // row 1, cans in rows 2–3, bottles in rows 4–5. SIM-GRAPE appears in
+      // one lane only (row 3, lane 4).
+      const kind = ROW_KINDS[row]
       const sku =
         row === 3 && column === 4
-          ? skus[skus.length - 1]
-          : skus[(row * 3 + column) % (skus.length - 1)]
+          ? skus.find((item) => item.id === "SIM-GRAPE")
+          : skus.find(
+              (item) => item.id === kind[(row * 3 + column) % kind.length]
+            )
       const count = 1 + ((row + column) % 3)
       const skuIds = Array.from({ length: count }, () => sku.id)
       const id = `S1-R${row}-L${String(column).padStart(2, "0")}`

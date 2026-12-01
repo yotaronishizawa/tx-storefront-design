@@ -5,6 +5,9 @@ import { cn } from "~/utils/cn"
 import { readStorage, writeStorage } from "~/utils/local-storage"
 
 import { ButtonDoc } from "./components/button-doc"
+import { CabinetIconTabsDoc } from "./components/cabinet-icon-tabs-doc"
+import { CabinetShelfMapDoc } from "./components/cabinet-shelf-map-doc"
+import { LaneSideViewDoc } from "./components/lane-side-view-doc"
 import { ChoiceCardDoc } from "./components/choice-card-doc"
 import { DialogDoc } from "./components/dialog-doc"
 import {
@@ -15,6 +18,7 @@ import {
 } from "./components/doc-lang"
 import { DocSection } from "./components/doc-parts"
 import { Foundations } from "./components/foundations"
+import { NoticeBandDoc } from "./components/notice-band-doc"
 import { NoticeDoc } from "./components/notice-doc"
 import { PrinciplesDoc } from "./components/principles-doc"
 import { RadioCardDoc } from "./components/radio-card-doc"
@@ -54,10 +58,14 @@ const NAV: { title: DocText; items: { id: string; label: DocText }[] }[] = [
       { id: "dialog", label: "Dialog & Panel" },
       { id: "choice-card", label: "ChoiceCard" },
       { id: "notice", label: "Notice" },
+      { id: "notice-band", label: "NoticeBand" },
       { id: "support-contact", label: "SupportContact" },
       { id: "search-field", label: "SearchField" },
       { id: "radio-card", label: "RadioCardGroup" },
       { id: "status-list", label: "StatusList" },
+      { id: "cabinet-icon-tabs", label: "CabinetIconTabs" },
+      { id: "cabinet-shelf-map", label: "CabinetShelfMap" },
+      { id: "lane-side-view", label: "LaneSideView" },
     ],
   },
   {
@@ -260,10 +268,14 @@ function Catalog({
           <DialogDoc />
           <ChoiceCardDoc />
           <NoticeDoc />
+          <NoticeBandDoc />
           <SupportContactDoc />
           <SearchFieldDoc />
           <RadioCardDoc />
           <StatusListDoc />
+          <CabinetIconTabsDoc />
+          <CabinetShelfMapDoc />
+          <LaneSideViewDoc />
 
           <DocSection
             id="coming-next"

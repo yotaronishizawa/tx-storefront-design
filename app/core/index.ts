@@ -1,4 +1,5 @@
 export { Button } from "./button"
+export { CabinetIconTabs } from "./cabinet-icon-tabs"
 export * as Checkbox from "./checkbox"
 export { ChoiceCard } from "./choice-card"
 export * as Combobox from "./combobox"

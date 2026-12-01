@@ -26,7 +26,7 @@ export function showScannedDrinkToast({
   Toast.notify[type](message, {
     description: (
       <div className="mt-2 flex max-w-65 items-center gap-3">
-        <ProductThumb className="h-12 w-8 shrink-0 rounded-sm" sku={sku} />
+        <ProductThumb equalArea className="h-12 w-8 shrink-0 rounded-sm" sku={sku} />
         <span className="min-w-0">
           <span className="block truncate text-xs font-bold text-inverse">
             {skuName || code || "-"}

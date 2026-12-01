@@ -6,7 +6,7 @@ export function PanelTitle({
   title,
 }: {
   id?: string
-  size?: "md" | "sm"
+  size?: "display" | "lg" | "md" | "sm"
   title: string
 }) {
   return (
@@ -14,7 +14,12 @@ export function PanelTitle({
       id={id}
       className={cn(
         "mt-4 border-l-4 border-primary pl-2 font-bold tracking-normal first:mt-0",
-        size === "sm" ? "text-base" : "text-lg"
+        {
+          display: "text-display-lg/tight",
+          lg: "text-xl",
+          md: "text-lg",
+          sm: "text-base",
+        }[size]
       )}
     >
       {title}

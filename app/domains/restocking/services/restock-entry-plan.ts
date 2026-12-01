@@ -31,8 +31,15 @@ export function planEntry({
   recommendations,
   skuById,
   stockLocations,
+  includeReached = false,
 }: {
   cabinets: LayoutCabinet[]
+  /**
+   * Keep the drinks that have reached their count, after the rest and with
+   * no lanes (Yotaro 2026-11-29: the restocking pane keeps them, so a drink
+   * leaving the list never reads as "stop").
+   */
+  includeReached?: boolean
   displayLocations: ShelfLocation[]
   recommendations: SkuRecommendationCounts
   skuById: Map<string, Sku>
@@ -45,19 +52,27 @@ export function planEntry({
       neededCount: countStillNeeded(skuId, recommendations, stockLocations),
       ratio: getDisplayRatio(skuId, displayLocations, skuById.get(skuId)),
     }))
-    .filter((row) => row.neededCount > 0)
-    // A drink off the display shelf has no ratio and goes last.
-    .sort((left, right) => (left.ratio ?? 2) - (right.ratio ?? 2))
+    .filter((row) => includeReached || row.neededCount > 0)
+    // A drink off the display shelf has no ratio and goes last; reached
+    // drinks go after every drink still asked for.
+    .sort(
+      (left, right) =>
+        Number(left.neededCount === 0) - Number(right.neededCount === 0) ||
+        (left.ratio ?? 2) - (right.ratio ?? 2)
+    )
 
   const taken = new Set<string>()
   return rows.map((row) => {
-    const laneIds = planGuideLanes({
-      cabinets: onlyGuideCabinet(cabinets),
-      capacity: STUDY_LANE_CAPACITY,
-      neededCount: row.neededCount,
-      skuId: row.skuId,
-      unstockableLaneIds: taken,
-    })
+    const laneIds =
+      row.neededCount === 0
+        ? []
+        : planGuideLanes({
+            cabinets: onlyGuideCabinet(cabinets),
+            capacity: STUDY_LANE_CAPACITY,
+            neededCount: row.neededCount,
+            skuId: row.skuId,
+            unstockableLaneIds: taken,
+          })
     laneIds.forEach((laneId) => taken.add(laneId))
     return {
       skuId: row.skuId,

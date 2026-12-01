@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>目安に届いた行</title>
+<style>
+/* DS tokens only; rows copy EntryRow (restock-entry-screen.tsx) as is. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans",sans-serif;color:#171717;background:#d9d9d9}
+.f{width:1180px;height:820px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.hd{height:70px;flex:none;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;gap:12px;padding:0 20px}
+.pill{height:44px;padding:0 16px;border-radius:12px;background:#f5f5f5;display:flex;align-items:center;font-size:18px;font-weight:700}
+.pill.y{background:#f5c000}.sp{flex:1}
+.bd{flex:1;display:flex;min-height:0}
+.left{width:192px;flex:none;border-right:2px solid #e5e5e5;display:flex;flex-direction:column}
+.left h3{font-size:20px;font-weight:700;padding:24px 16px 8px}
+.left p{font-size:18px;color:#525252;padding:0 16px}
+.dock{margin-top:auto;box-shadow:0 -2px 4px rgb(0 0 0/25%);position:relative}
+.tool{background:#f5f5f5;padding:12px}
+.trow{display:flex;align-items:center;gap:6px;min-height:60px;padding:6px;border-radius:12px;border:2px solid rgb(0 0 0/20%);background:#fff;font-size:18px;font-weight:700;line-height:1.25;white-space:nowrap}
+.trow .ic{font-size:22px}
+.fin{padding:12px;background:#fff}
+.done{height:60px;border-radius:12px;background:#f5c000;color:#3d2f00;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.right{flex:1;background:#f5f5f5;min-width:0;display:flex;flex-direction:column;padding:24px 32px 0;overflow:hidden}
+.head2{font-size:32px;line-height:40px;font-weight:700;white-space:nowrap}
+.head{font-size:30px;font-weight:700;line-height:1.25;white-space:pre-line}
+.head.one{font-size:24px;white-space:nowrap}
+ol{list-style:none;display:flex;flex-direction:column;gap:12px;margin-top:24px;padding-bottom:16px;overflow:hidden}
+li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:16px;border:2px solid #e5e5e5;border-radius:12px;background:#fff;padding:12px}
+li .no{width:32px;text-align:center;font-size:24px;font-weight:700;color:#525252}
+li img{height:64px;width:32px;object-fit:contain}
+li .nm{font-size:24px;font-weight:700;line-height:1.2}
+li .q{font-size:24px;font-weight:700;white-space:nowrap}
+.lv{width:176px;display:flex;flex-direction:column;gap:4px}
+.lv span{font-size:18px;font-weight:700;color:#525252}
+.lv.low span{color:#da352f}
+.lv i{display:block;height:12px;border-radius:6px;background:#e5e5e5;overflow:hidden}
+.lv i b{display:block;height:100%;border-radius:6px;background:rgb(38 38 38/40%)}
+.lv.low i b{background:#da352f}
+.narrow{max-width:760px}
+.more{margin-top:4px;align-self:flex-start;height:52px;padding:0 20px;border:2px solid rgb(0 0 0/20%);border-radius:12px;background:#fff;display:flex;align-items:center;font-size:18px;font-weight:700}
+
+li.flat{background:transparent;border-color:transparent}
+li .q.none{visibility:hidden}
+.strip{margin-top:4px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:2px solid #e5e5e5}
+.strip img{height:64px;width:32px;object-fit:contain}
+</style></head><body>
+<script>
+const D=n=>`/simulator/src/seed/assets/drinks/${n}.jpg`;
+const ITEMS=[['lemon','三ツ矢 レモン',12,.1],['cola','コカ・コーラ',21,.15],['coffee','ボス ブラック',12,.2],['tea','お〜いお茶',6,.3],['orange','バヤリース オレンジ',6,.5],['sports','ポカリスエット',8,.6],['milktea','午後の紅茶 ミルクティー',4,.7],['water','い・ろ・は・す',5,.8]];
+const row=([i,n,q,r],k)=>`<li><span class="no">${k+1}</span><img src="${D(i)}"><span class="nm">${n}</span><span class="q">目安 ${q}本</span><span class="lv ${r<.35?'low':''}"><span>${r<.35?'売場が残りわずか':'売場の残り'}</span><i><b style="width:${r*100}%"></b></i></span></li>`;
+const HD=`<div class="hd"><span class="pill">ホーム</span><span class="pill">接続済み</span><span class="pill y">反応しない時</span><span class="sp"></span><span class="pill">停止中</span><span class="pill">使い方</span><span class="pill">日本語</span></div>`;
+const LEFT=`<div class="left"><h3>補充の記録</h3><p>補充した飲料はまだありません</p><div class="dock"><div class="tool"><div class="trow"><span class="ic">⇅</span><span>ロボットを<br>上下に動かす</span></div></div><div class="fin"><div class="done">完了する</div></div></div></div>`;
+const F=r=>`<div class="f">${HD}<div class="bd">${LEFT}<div class="right">${r}</div></div></div>`;
+const T='飲料をスキャンして在庫棚に入れてください';
+// 3 drinks have reached their count (coffee, tea, sports)
+const REACHED=['coffee','tea','sports'];
+const open_=ITEMS.filter(x=>!REACHED.includes(x[0])), done=ITEMS.filter(x=>REACHED.includes(x[0]));
+const rowR=(cls)=>([i,n,q,r],k)=>`<li class="${cls}"><span class="no"></span><img src="${D(i)}"><span class="nm">${n}</span><span class="q none">目安 ${q}本</span><span class="lv ${r<.35?'low':''}"><span>${r<.35?'売場が残りわずか':'売場の残り'}</span><i><b style="width:${r*100}%"></b></i></span></li>`;
+const OPEN=open_.map(row).join('');
+const V={
+ now:F(`<div class="head2">${T}</div><ol>${OPEN}</ol>`),
+ a:F(`<div class="head2">${T}</div><ol>${OPEN}${done.map(rowR('')).join('')}</ol>`),
+ b:F(`<div class="head2">${T}</div><ol>${OPEN}${done.map(rowR('flat')).join('')}</ol>`),
+ c:F(`<div class="head2">${T}</div><ol>${OPEN}</ol><div class="strip">${done.map(([i])=>`<img src="${D(i)}">`).join('')}</div>`),
+};
+document.body.innerHTML=V[new URLSearchParams(location.search).get('v')||'now'];
+</script>
+</body></html>
