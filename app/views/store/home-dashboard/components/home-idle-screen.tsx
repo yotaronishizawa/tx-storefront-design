@@ -11,7 +11,10 @@ import { useTranslation } from "react-i18next"
 export function HomeIdleScreen({
   robotStatus,
   onWake,
+  alert,
 }: {
+  /** Study (`?idleClue=4`): a fault said in the strip, over the wake words. */
+  alert?: string
   /** The robot status group (status, detectors, robot). */
   robotStatus: ReactNode
   onWake: () => void
@@ -43,7 +46,14 @@ export function HomeIdleScreen({
           <span className="idle-wake-ripple absolute inset-0 rounded-full border-3 border-primary" />
           <span className="idle-wake-ripple absolute inset-0 rounded-full border-3 border-primary [animation-delay:2s]" />
         </span>
-        {t("workflow.idle.wake")}
+        {alert ? (
+          <span className="grid gap-1">
+            <span className="text-2xl text-error">{alert}</span>
+            <span>{t("workflow.idle.wake")}</span>
+          </span>
+        ) : (
+          t("workflow.idle.wake")
+        )}
       </div>
     </div>
   )

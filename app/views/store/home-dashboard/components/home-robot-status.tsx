@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react"
 import type { ParseKeys } from "i18next"
 import {
   Box,
+  Cable,
   CircleCheck,
   Minus,
   OctagonX,
@@ -29,6 +30,8 @@ export function HomeRobotStatus({
   attention,
   wide = false,
   assistNote,
+  fault,
+  faultClue = "1",
 }: {
   kind: RobotStatusKind
   available: boolean
@@ -42,17 +45,26 @@ export function HomeRobotStatus({
   wide?: boolean
   /** A task staff can take on (対応可能), shown under the checks. */
   assistNote?: ReactNode
+  /**
+   * A fault only the call center fixes (robot or shelf): the idle screen says
+   * 要対応 and leaves a clue why, the number stays on Home (Yotaro 2026-12-02).
+   */
+  fault?: { title: string; hint: string }
+  /** Study (`?idleClue=1…5`): where the clue sits. */
+  faultClue?: string
 }) {
   const { t } = useTranslation("app")
   const cause = attention?.cause ?? null
   const assist = attention?.level === "assist"
+  // A fault reads as 要対応 only when no detector or e-stop already does.
+  const faultShown = fault && !(cause && !assist) ? fault : null
   const working = available && ROBOT_MOVING_KINDS.has(kind)
   // Grey while a task waits for staff: the robot is stopped for it.
   const moving = working && !assist
   // Faults staff cannot fix rest calmly, like the pill; only a cause looks troubled.
   // A task staff can take on is not trouble: the robot shows its own state.
   const robotClip =
-    cause && !assist
+    (cause && !assist) || faultShown
       ? "trouble"
       : working || (available && kind === "standby")
         ? "normal"
@@ -95,7 +107,7 @@ export function HomeRobotStatus({
     />
   )
   const statusLabel =
-    cause && !assist
+    (cause && !assist) || faultShown
       ? t("workflow.home.attention.badge")
       : t(
           kind === "noRobot" || available
@@ -105,12 +117,35 @@ export function HomeRobotStatus({
   if (wide)
     return (
       <IdleStatusLayout
-        tone={cause && !assist ? "cause" : moving ? "moving" : "rest"}
+        tone={
+          (cause && !assist) || faultShown
+            ? "cause"
+            : moving
+              ? "moving"
+              : "rest"
+        }
         statusLabel={statusLabel}
         robotVideo={robotVideo}
-        detectors={detectors}
+        detectors={
+          faultClue === "2"
+            ? [
+                ...detectors,
+                {
+                  key: "equipment",
+                  Icon: Cable,
+                  label: t("workflow.idle.equipment"),
+                  state: faultShown ? "alert" : "ok",
+                  value: faultShown
+                    ? faultShown.title
+                    : t("workflow.idle.equipmentOk"),
+                },
+              ]
+            : detectors
+        }
         heading={t("workflow.idle.safetyCheck")}
-        note={assistNote}
+        note={faultShown ? undefined : assistNote}
+        fault={faultShown}
+        faultClue={faultClue}
       />
     )
   return (
@@ -242,8 +277,12 @@ function IdleStatusLayout({
   detectors,
   heading,
   note,
+  fault,
+  faultClue,
 }: {
   note?: ReactNode
+  fault: { title: string; hint: string } | null
+  faultClue: string
   tone: StatusTone
   statusLabel: string
   robotVideo: ReactNode
@@ -292,6 +331,12 @@ function IdleStatusLayout({
           )}
           <span>{phrased(statusLabel)}</span>
         </p>
+        {fault && faultClue === "3" && (
+          // The reason said right under the headline, as a subtitle to it.
+          <p className="mt-4 text-display font-bold text-error">
+            {fault.title}
+          </p>
+        )}
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-bold tracking-wider text-secondary">
             {heading}
@@ -336,10 +381,30 @@ function IdleStatusLayout({
           </ul>
         </section>
         {note}
+        {fault && faultClue === "1" && (
+          // The assist tag's shape, outlined in red like a detection: one red
+          // fill per screen stays the headline's.
+          <p className="mt-6 flex items-start gap-3 self-start rounded-xl bg-default px-5 py-4 text-primary ring-4 ring-error ring-inset">
+            <TriangleAlert
+              aria-hidden="true"
+              className="mt-0.5 size-7 shrink-0 text-error"
+            />
+            <span className="grid gap-1.5">
+              <span className="text-xl/tight font-bold">{fault.title}</span>
+              <span className="text-lg/tight font-medium">{fault.hint}</span>
+            </span>
+          </p>
+        )}
       </div>
       {/* Centred beside the status, like the left column. */}
-      <div className="h-full max-h-132 min-h-0 overflow-hidden *:object-center">
+      <div className="relative h-full max-h-132 min-h-0 overflow-hidden *:object-center">
         {robotVideo}
+        {fault && faultClue === "5" && (
+          // The robot says what is wrong, even when it is the shelf.
+          <p className="absolute top-4 left-1/2 -translate-x-1/2 rounded-xl bg-default px-6 py-4 text-center text-xl/tight font-bold whitespace-nowrap text-primary shadow-dialog ring-4 ring-error ring-inset">
+            {fault.title}
+          </p>
+        )}
       </div>
     </aside>
   )

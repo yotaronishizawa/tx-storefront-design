@@ -237,6 +237,14 @@ export function HomeDashboardView({
       : []),
   ]
 
+  // The idle screen says 要対応 for the band's top call too, and leaves a
+  // clue why; the number stays on Home (Yotaro 2026-12-02). `?idleClue=1…5`.
+  const idleClue = noticeParams.get("idleClue") ?? "1"
+  const topCall = noticeIssues.find((issue) => issue.kind === "call")
+  const idleFault = topCall
+    ? { title: topCall.title, hint: t("workflow.idle.faultHint") }
+    : undefined
+
   const [retryState, setRetryState] = useState<"idle" | "checking" | "still">(
     "idle"
   )
@@ -337,11 +345,14 @@ export function HomeDashboardView({
       )}
       {idle && (
         <HomeIdleScreen
+          alert={idleClue === "4" ? idleFault?.title : undefined}
           robotStatus={
             <HomeRobotStatus
               kind={controls.kind}
               available={available}
               attention={attention}
+              fault={idleFault}
+              faultClue={idleClue}
               wide
               // A task staff can take on: a tag under the checks, the
               // status itself unchanged (Yotaro 2026-11-17).
