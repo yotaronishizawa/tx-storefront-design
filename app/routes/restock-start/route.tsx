@@ -30,9 +30,15 @@ export default function RestockStartPage() {
   const [started, setStarted] = useState(false)
   const once = useRef(false)
   // While starting, the shared popups stay shut (the stop watch) but a
-  // failure's: any popup before the start went through is the failure.
-  const promptOpen = useAppShellStore((state) => state.prompt !== null)
-  const failed = !started && promptOpen
+  // failure's: any popup before the start went through is the failure, or a
+  // refusal before starting (scanner, manual open, an operator…), shown here
+  // the same way, not over Home (Yotaro 2026-12-03, as Federico's v2: Home
+  // runs no checks, the start page does).
+  const promptOpen = useAppShellStore(
+    (state) => state.prompt !== null || state.error !== ""
+  )
+  const [refused, setRefused] = useState(false)
+  const failed = !started && (promptOpen || refused)
 
   useEffect(() => {
     if (once.current) return
@@ -46,9 +52,14 @@ export default function RestockStartPage() {
         return
       }
       endRobotStopWatch()
-      void navigate(ROUTES.home().pathname)
+      // Home once its popup is closed (at once when there is none).
+      setRefused(true)
     })
   }, [navigate, startRestocking])
+
+  useEffect(() => {
+    if (refused && !promptOpen) void navigate(ROUTES.home().pathname)
+  }, [navigate, promptOpen, refused])
 
   const robotParked = workStatus === "RestPosition"
   const stopped = started && robotParked
