@@ -42,6 +42,7 @@ export function ProductThumb({
   className = "h-14 w-10",
   equalArea = false,
   markCut = false,
+  scaleFrom = "bottom",
   sku,
   style,
 }: {
@@ -52,6 +53,12 @@ export function ProductThumb({
    */
   equalArea?: boolean
   markCut?: boolean
+  /**
+   * Where a boxed equal-area picture shrinks toward: the bottom, so drinks
+   * side by side stand on one line, or the centre, for a drink alone in a
+   * box (Yotaro 2026-12-03).
+   */
+  scaleFrom?: "bottom" | "center"
   sku?: Sku
   /** For a height set from the drink's real size. */
   style?: React.CSSProperties
@@ -93,7 +100,7 @@ export function ProductThumb({
                   height: `calc(${style.height} * ${getEqualAreaScale(aspect)})`,
                 }
               : // A fixed box: shrink the picture inside it, from the bottom.
-                { ...style, scale: boxScale, transformOrigin: "bottom" }
+                { ...style, scale: boxScale, transformOrigin: scaleFrom }
         }
         onLoad={(event) => {
           const image = event.currentTarget

@@ -50,7 +50,7 @@ export function LaneSideView({
    * "neutral" for the same lane drawing outside a red lane (the restock
    * undo, Yotaro 2026-11-25: the same UI as the red lane's, in black).
    */
-  tone?: "error" | "neutral"
+  tone?: "error" | "neutral" | "restock"
   /** Front first, as the lane is filled. */
   wanted: string[]
 }) {
@@ -106,10 +106,17 @@ export function LaneSideView({
         "relative z-10 flex h-40 w-full shrink-0 items-stretch gap-4 rounded-xl border-3 px-4 pt-3.25 pb-1.25",
         tone === "error"
           ? "border-error bg-error-subtle"
-          : "border-[#171717] bg-default"
+          : tone === "restock"
+            ? // The lanes' colour on the map above, tying the two (Yotaro 2026-12-03).
+              "border-[#171717] bg-home-restock"
+            : "border-[#171717] bg-default"
       )}
     >
-      <span className="flex shrink-0 items-center text-[34px] leading-none font-bold whitespace-nowrap text-primary tabular-nums">
+      {/* The count in a cell of its own at the box's left edge, a shade
+          darker than the box (5% black over it, so it suits every tone):
+          set apart by space, it no longer floats beside the lane (Yotaro
+          2026-12-03). Drawn behind the text, so the lane keeps its length. */}
+      <span className="relative flex shrink-0 items-center text-[34px] leading-none font-bold whitespace-nowrap text-primary tabular-nums before:absolute before:-top-3.25 before:-right-3 before:-bottom-1.25 before:-left-4 before:-z-10 before:rounded-l-[13px] before:bg-black/5">
         {t("restockFixLaneCount", { count: wanted.length })}
       </span>
       <span className="flex shrink-0 items-end pb-2 text-lg/tight font-bold text-secondary">

@@ -10,11 +10,14 @@ import { RobotClip } from "./robot-clip"
  * walk-in and the restock start show the robot stopping the same way.
  */
 export function RobotStatusColumn({
+  failed = false,
   hint,
   label,
   moving,
   resting,
 }: {
+  /** What was asked of the robot failed: the pill goes red, the robot in trouble. */
+  failed?: boolean
   hint: ReactNode
   label: string
   /** Out working or travelling: the pill goes green. */
@@ -28,7 +31,11 @@ export function RobotStatusColumn({
         role="status"
         className={cn(
           "self-start rounded-full px-6 py-2 text-[2rem]/tight font-bold",
-          moving ? "bg-success text-inverse" : "bg-muted text-primary"
+          failed
+            ? "bg-error text-inverse"
+            : moving
+              ? "bg-success text-inverse"
+              : "bg-muted text-primary"
         )}
       >
         {label}
@@ -37,7 +44,7 @@ export function RobotStatusColumn({
       <div className="mt-4 min-h-0 flex-1 overflow-hidden">
         {/* Same clips as the robot status on Home: resting once stopped. */}
         <RobotClip
-          clip={resting ? "resting" : "normal"}
+          clip={failed ? "trouble" : resting ? "resting" : "normal"}
           className="pointer-events-none h-full w-auto max-w-full object-contain object-bottom-left"
         />
       </div>

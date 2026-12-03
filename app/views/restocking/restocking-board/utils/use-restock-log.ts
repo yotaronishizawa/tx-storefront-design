@@ -10,7 +10,7 @@ export type RestockLogEvent = {
   kind: "put" | "remove" | "error"
   /** Empty when no drink is known (a red lane nothing was put in). */
   skuId: string
-  /** The red lane, for an error. */
+  /** The red lane, for an error; the lane taken from, for a removal. */
   laneId?: string
   count: number
   /** When it happened, ms. */
@@ -193,6 +193,8 @@ export function useRestockLog({
         at: now,
         unscanned: kind === "put" || undefined,
         lanes: kind === "put" ? { [laneId]: change } : undefined,
+        // A taken-out row shows its lane when chosen (Yotaro 2026-12-03).
+        laneId: kind === "remove" ? laneId : undefined,
       })
     }
     if (kind === "put") {

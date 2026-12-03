@@ -19,10 +19,17 @@ const RULE_SECONDS = 4
  * away; there is no "take the iPad in" step (Yotaro 2026-11-10).
  */
 export function RestockStartView({
+  failed = false,
   robotParked,
   shelvesSet,
   statusLabel,
 }: {
+  /**
+   * The start failed and its popup is up (Yotaro 2026-12-03): the screen
+   * behind it matches it. The pill goes red, the steps not done show they
+   * stopped, and the "wait outside" line goes, as nothing is being waited for.
+   */
+  failed?: boolean
   /** At its stop position; done from the start when it was already parked. */
   robotParked: boolean
   /** The shelves' angle is set, and restocking has started. */
@@ -47,22 +54,28 @@ export function RestockStartView({
                   {
                     key: "shelves",
                     label: t("workflow.robotStopping.stepShelves"),
-                    status: shelvesSet ? "done" : "running",
+                    status: shelvesSet ? "done" : failed ? "failed" : "running",
                   },
                   {
                     key: "robot",
                     label: t("workflow.robotStopping.stepRobot"),
-                    status: robotParked ? "done" : "running",
+                    status: robotParked
+                      ? "done"
+                      : failed
+                        ? "failed"
+                        : "running",
                   },
                 ]}
               />
-              {t(
-                stopped
-                  ? "workflow.robotStopping.stoppedTitle"
-                  : "restockStart.stoppingBody"
-              )}
+              {!failed &&
+                t(
+                  stopped
+                    ? "workflow.robotStopping.stoppedTitle"
+                    : "restockStart.stoppingBody"
+                )}
             </span>
           }
+          failed={failed}
           label={statusLabel}
           moving={!robotParked}
           resting={robotParked}
@@ -138,7 +151,11 @@ function RulesCard() {
         )}
       >
         {rule.figures.map((figure) => (
-          <RuleFigure key={figure.src} caption={figure.caption} src={figure.src} />
+          <RuleFigure
+            key={figure.src}
+            caption={figure.caption}
+            src={figure.src}
+          />
         ))}
       </div>
     </WalkInCard>

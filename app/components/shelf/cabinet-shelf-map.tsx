@@ -4,7 +4,6 @@ import { Button } from "~/core"
 import {
   getCellDisplaySkuIds,
   getRowLabel,
-  isLocationUnused,
   type LayoutCabinet,
   type LayoutCell,
 } from "~/model/shelf"
@@ -40,9 +39,13 @@ export type ShelfMapLaneMark = "error" | "other-error" | "candidate" | "chosen"
  * 2026-11-26): no outline and no blinking. The red lane differs from the
  * others only in those two colours.
  */
+// A lane a drink went into takes Home's restock card colour, not grey
+// (Yotaro 2026-12-03): grey read as a lane out of use, and the colour ties the
+// lanes to the restock and to the lane drawing below. The one looked at differs
+// by its dark side lines.
 const LANE_FILL: Record<ShelfMapLaneMark, string> = {
-  candidate: "bg-[#e5e5e5]",
-  chosen: "bg-[#d4d4d4]",
+  candidate: "bg-home-restock",
+  chosen: "bg-home-restock",
   error: "bg-error-subtle",
   "other-error": "bg-error-subtle",
 }
@@ -58,11 +61,7 @@ const RANK: ShelfMapLaneMark[] = ["error", "other-error", "chosen", "candidate"]
  * The line between two lanes: dashed grey between plain lanes, solid in the
  * colour of a marked lane beside it (the stronger mark wins).
  */
-function LaneDivider({
-  marks,
-}: {
-  marks: (ShelfMapLaneMark | undefined)[]
-}) {
+function LaneDivider({ marks }: { marks: (ShelfMapLaneMark | undefined)[] }) {
   const mark = RANK.find((item) => marks.includes(item))
   return (
     <span
@@ -75,7 +74,11 @@ function LaneDivider({
   )
 }
 
+// Lines and the row post in the strong border grey, not black: the map's
+// frame stood out more than the drinks (Yotaro 2026-12-03). Corners as the
+// lane drawing's (rounded-xl).
 export function CabinetShelfMap({
+  bandMarks = false,
   beamCellId,
   cabinet,
   canPick,
@@ -85,6 +88,12 @@ export function CabinetShelfMap({
   openRows,
   skuById,
 }: {
+  /**
+   * Marked lanes in a closed row show on its band, at their place, and can be
+   * picked there (a drink put in several rows, Yotaro 2026-12-03): only the
+   * row looked at opens, so the map keeps its height.
+   */
+  bandMarks?: boolean
   /** The lane the line to the lane drawing starts from. */
   beamCellId?: string
   cabinet: LayoutCabinet
@@ -103,7 +112,7 @@ export function CabinetShelfMap({
     drinkOf?.(cell) ?? getCellDisplaySkuIds(cell, skuById)[0]
   return (
     <div className="flex w-full shrink-0">
-      <div className="flex shrink-0 flex-col rounded-l-sm bg-[#171717] py-1">
+      <div className="flex shrink-0 flex-col rounded-l-xl bg-(--border-color-strong) py-1">
         {cabinet.rows.map((row, index) => {
           const on = openRows.has(row.row)
           return (
@@ -111,10 +120,10 @@ export function CabinetShelfMap({
               key={row.row}
               className={cn(
                 "flex w-7 items-center justify-center font-bold",
-                index > 0 && "border-t-3 border-[#171717]",
+                index > 0 && "border-t-3 border-strong",
                 on
                   ? "h-32 shrink-0 text-[22px] text-white"
-                  : "text-lg leading-none text-[#8a8a8a]"
+                  : "text-lg leading-none text-white/70"
               )}
               style={on ? undefined : { height: THIN }}
             >
@@ -123,7 +132,7 @@ export function CabinetShelfMap({
           )
         })}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col rounded-r-sm border-4 border-l-0 border-[#171717] bg-subtle">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-r-xl border-4 border-l-0 border-strong bg-subtle">
         {cabinet.rows.map((row, index) => {
           const on = openRows.has(row.row)
           const rowSkus = on
@@ -134,20 +143,54 @@ export function CabinetShelfMap({
               key={row.row}
               className={cn(
                 "flex",
-                index > 0 && "border-t-3 border-[#171717]",
-                on ? "h-32 shrink-0" : "bg-[#fafafa] py-0.5"
+                index > 0 && "border-t-3 border-strong",
+                on
+                  ? "h-32 shrink-0"
+                  : bandMarks
+                    ? "bg-[#fafafa]"
+                    : "bg-[#fafafa] py-0.5"
               )}
               style={on ? undefined : { height: THIN }}
             >
+              {/* A closed row keeps its lanes' dotted lines, and a marked lane
+                  its fill, as in an open row (Yotaro 2026-12-03, from Figma):
+                  where the drink is reads the same open or not. */}
+              {!on &&
+                bandMarks &&
+                byColumn(row.cells).flatMap((cell, column, cells) => {
+                  const mark = markOf?.(cell)
+                  const marked = mark === "candidate" || mark === "chosen"
+                  return [
+                    column > 0 && (
+                      <LaneDivider
+                        key={`divider-${cell.id}`}
+                        marks={[markOf?.(cells[column - 1]), mark]}
+                      />
+                    ),
+                    marked && onPick ? (
+                      <Button
+                        key={cell.id}
+                        aria-label={cell.id}
+                        className={cn(
+                          "flex-1 rounded-none border-0",
+                          LANE_FILL[mark]
+                        )}
+                        size="unstyled"
+                        type="button"
+                        variant="unstyled"
+                        onClick={() => onPick(cell.id)}
+                      />
+                    ) : (
+                      <span key={cell.id} className="flex-1" />
+                    ),
+                  ]
+                })}
               {on &&
                 byColumn(row.cells).flatMap((cell, column, cells) => [
                   column > 0 && (
                     <LaneDivider
                       key={`divider-${cell.id}`}
-                      marks={[
-                        markOf?.(cells[column - 1]),
-                        markOf?.(cell),
-                      ]}
+                      marks={[markOf?.(cells[column - 1]), markOf?.(cell)]}
                     />
                   ),
                   <MapLane
@@ -157,9 +200,7 @@ export function CabinetShelfMap({
                     pickable={
                       canPick
                         ? canPick(cell)
-                        : ["candidate", "chosen"].includes(
-                            markOf?.(cell) ?? ""
-                          )
+                        : ["candidate", "chosen"].includes(markOf?.(cell) ?? "")
                     }
                     mark={markOf?.(cell)}
                     rowSkus={rowSkus}
@@ -195,13 +236,14 @@ function MapLane({
   skuById: Map<string, Sku>
   skuId?: string
 }) {
-  const unused = Boolean(cell.location && isLocationUnused(cell.location))
+  // A lane out of use is drawn as any other (Yotaro 2026-12-03): neither
+  // screen using the map is about it, and its drinks, if any, are still on
+  // the real shelf staff find their way by. Grey is only for a marked lane.
   const className = cn(
     "flex min-w-0 flex-1 items-end justify-center px-0.5",
-    unused && "bg-muted",
     mark && LANE_FILL[mark]
   )
-  const picture = skuId && !unused && (
+  const picture = skuId && (
     <ProductThumb
       equalArea
       className="max-w-full object-bottom mix-blend-multiply"

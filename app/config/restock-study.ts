@@ -62,3 +62,31 @@ export function getRestockVariant(): "a" | "b" {
     return "a"
   }
 }
+
+const ENTRANCE_KEY = "tx-walk-in-entrance"
+
+/**
+ * Where the walk-in's door is, as cabinets left of it (0 = left end), for the
+ * red lane's cabinet tabs. OPM sends no such setting yet (its `mirrored` is
+ * the robot's resting end), so the study keeps it here: `?entrance=right`,
+ * `?entrance=left` or `?entrance=1` (after the first cabinet) switches until
+ * changed. `cabinetCount` resolves "right".
+ */
+export function getStudyEntranceAt(cabinetCount: number): number {
+  try {
+    const param = new URLSearchParams(globalThis.location.search).get(
+      "entrance"
+    )
+    if (param) {
+      globalThis.localStorage.setItem(ENTRANCE_KEY, param)
+    }
+    const value = globalThis.localStorage.getItem(ENTRANCE_KEY) ?? "left"
+    if (value === "right") {
+      return cabinetCount
+    }
+    const at = Number(value)
+    return Number.isFinite(at) ? at : 0
+  } catch {
+    return 0
+  }
+}

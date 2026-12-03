@@ -64,11 +64,9 @@ import { RestockEntryScreen } from "./components/restock-entry-screen"
 import { RestockGuideCard } from "./components/restock-guide-card"
 import { RestockGuideScreen } from "./components/restock-guide-screen"
 import { RestockVariantBScreen } from "./components/restock-variant-b-screen"
-import {
-  RestockedStack,
-  StackThumb,
-} from "./components/restocked-stack"
+import { RestockedStack, StackThumb } from "./components/restocked-stack"
 import { RestockingActionButton } from "./components/restocking-action-button"
+import { RowLanePane } from "./components/row-lane-pane"
 import { ScannedDrinkLine } from "./components/scanned-drink-line"
 import { SkuRemovalPanel } from "./components/sku-removal-panel"
 import { useGuideWords } from "./components/use-guide-words"
@@ -389,10 +387,45 @@ export function RestockingBoardView({
     restocking: session,
     scannedSkuId,
   })
-  // The newest red lane is the one shown on the right (Yotaro 2026-11-17).
-  const paneFixEvent = restockLog.events.find(
-    (event) => event.kind === "error" && !event.resolved
+  // A row chosen on the left shows on the right (Yotaro 2026-12-03); the
+  // same row again closes it. It goes when the row does, or the visit ends.
+  const [chosenRowId, setChosenRowId] = useState("")
+  const chosenCurrent =
+    restockLog.current?.id === chosenRowId ? restockLog.current : undefined
+  const chosenEvent = restockLog.events.find(
+    (event) =>
+      event.id === chosenRowId && !(event.kind === "error" && event.resolved)
   )
+  const chosenRow = chosenCurrent
+    ? {
+        id: chosenCurrent.id,
+        kind: "put" as const,
+        skuId: chosenCurrent.skuId,
+        count: chosenCurrent.count,
+        laneIds: laneIdsOf(chosenCurrent.lanes),
+      }
+    : chosenEvent && chosenEvent.kind !== "error"
+      ? {
+          id: chosenEvent.id,
+          kind: chosenEvent.kind,
+          skuId: chosenEvent.skuId,
+          count: chosenEvent.count,
+          laneIds:
+            chosenEvent.kind === "put"
+              ? laneIdsOf(chosenEvent.lanes)
+              : chosenEvent.laneId
+                ? [chosenEvent.laneId]
+                : [],
+        }
+      : undefined
+  // The newest red lane is the one shown on the right (Yotaro 2026-11-17),
+  // unless another red lane's row is chosen.
+  const paneFixEvent =
+    chosenEvent?.kind === "error"
+      ? chosenEvent
+      : restockLog.events.find(
+          (event) => event.kind === "error" && !event.resolved
+        )
   const newestErrorLaneId = paneFixEvent?.laneId ?? ""
   // Paused for red lanes (entering with one pauses, as in Unity): they are
   // fixed from the same pane, then resume is asked (Yotaro 2026-11-24).
@@ -616,7 +649,20 @@ export function RestockingBoardView({
     )
   }
 
-  const rightPane = paneFixShown && paneFixCell ? (
+  const rightPane =
+    session && chosenRow && chosenRow.laneIds.length > 0 && !shelfShown ? (
+      <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-4">
+        <RowLanePane
+          key={chosenRow.id}
+          cabinets={board}
+          count={chosenRow.count}
+          kind={chosenRow.kind}
+          laneIds={chosenRow.laneIds}
+          skuById={skuById}
+          skuId={chosenRow.skuId}
+        />
+      </section>
+    ) : paneFixShown && paneFixCell ? (
       <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-4">
         <RestockGuideScreen
           embedded
@@ -625,18 +671,13 @@ export function RestockingBoardView({
           errorCountByCabinet={errorCountByCabinet}
           fixLead={
             paneFixEvent ? (
-              <StackThumb
-                error
-                sku={skuById.get(paneFixEvent.skuId)}
-              />
+              <StackThumb error sku={skuById.get(paneFixEvent.skuId)} />
             ) : undefined
           }
           fix={{
             cell: paneFixCell,
             left: errorLaneIds.length,
-            otherCellIds: errorLaneIds.filter(
-              (id) => id !== paneFixCell.id
-            ),
+            otherCellIds: errorLaneIds.filter((id) => id !== paneFixCell.id),
             summary: getLaneErrorSummary(paneFixCell.location),
             skuId: paneFixEvent?.skuId || undefined,
             onRecover: () => onRecoverLane(paneFixCell.id),
@@ -785,7 +826,7 @@ export function RestockingBoardView({
                       ? // the list as narrow as it can be, so the red lane's
                         // contents get the width (Yotaro 2026-11-19), 24px
                         // narrower still (Yotaro 2026-11-30)
-                        "grid-cols-[calc(11rem_-_24px)_minmax(0,1fr)] grid-rows-1"
+                        "grid-cols-[calc(11rem-24px)_minmax(0,1fr)] grid-rows-1"
                       : "grid-cols-1 grid-rows-1"
             )}
           >
@@ -867,20 +908,32 @@ export function RestockingBoardView({
                 planOf={planOf}
                 // The red lane the right shows reads as the row chosen here
                 // (Yotaro 2026-11-27).
-                selectedId={paneFixShown ? paneFixEvent?.id : undefined}
+                selectedId={
+                  chosenRow
+                    ? chosenRow.id
+                    : paneFixShown
+                      ? paneFixEvent?.id
+                      : undefined
+                }
+                onSelectRow={(id) =>
+                  setChosenRowId((chosen) => (chosen === id ? "" : id))
+                }
                 skuById={skuById}
                 // The robot's up/down is left out for now: stacked over
                 // "完了する" it read oddly to the team (Yotaro 2026-11-30).
                 footer={
                   <>
-                    {actionButton}
-                    {hasErrorLanes && !paneFixShown && (
-                      <p className="text-base font-bold text-error">
-                        {t("restockFinishBlocked", {
-                          count: errorLaneIds.length,
-                        })}
+                    {/* Why "完了する" cannot be pressed, before pressing it
+                        (Yotaro 2026-12-03): the greyed button alone did not
+                        say so. Above the button, as the reason comes first. */}
+                    {/* Only with the button: paused, it is hidden and a
+                        fixed red lane leads to resuming, not finishing. */}
+                    {restocking && hasErrorLanes && (
+                      <p className="text-base/tight whitespace-pre-line text-error">
+                        {t("restockFinishBlockedReason")}
                       </p>
                     )}
+                    {actionButton}
                   </>
                 }
               />
@@ -1002,4 +1055,11 @@ export function RestockingBoardView({
       />
     </section>
   )
+}
+
+/** The lanes a row's drinks went into, in the order they went. */
+function laneIdsOf(lanes: Record<string, number> | undefined): string[] {
+  return Object.entries(lanes ?? {})
+    .filter(([, count]) => count > 0)
+    .map(([laneId]) => laneId)
 }

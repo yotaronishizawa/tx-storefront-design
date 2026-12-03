@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
 import { ROUTES } from "~/config/routes"
+import { useAppShellStore } from "~/domains/app-shell/app-shell-store"
 import { useRestockingActions } from "~/domains/restocking"
 import {
   beginRobotStopWatch,
@@ -16,8 +17,10 @@ import { RestockStartView } from "~/views/restocking/restock-start"
  * The restock study's start, straight from Home: no rules popup and nothing
  * to tick. Opening it starts restocking, which stops the robot and tilts the
  * shelves; once both are done it opens the restocking screen by itself, with
- * no "take the iPad in" step (Yotaro 2026-11-10: the iPad stays outside). A
- * start that fails goes back to Home.
+ * no "take the iPad in" step (Yotaro 2026-11-10: the iPad stays outside).
+ * A start that fails shows its popup over this screen, which turns to the
+ * failure behind it; the popup's "Try again" starts again here, and Cancel
+ * goes back to Home (Yotaro 2026-12-03).
  */
 export default function RestockStartPage() {
   const { t } = useTranslation("app")
@@ -26,6 +29,10 @@ export default function RestockStartPage() {
   const workStatus = useRobotWorkStatus()
   const [started, setStarted] = useState(false)
   const once = useRef(false)
+  // While starting, the shared popups stay shut (the stop watch) but a
+  // failure's: any popup before the start went through is the failure.
+  const promptOpen = useAppShellStore((state) => state.prompt !== null)
+  const failed = !started && promptOpen
 
   useEffect(() => {
     if (once.current) return
@@ -53,10 +60,15 @@ export default function RestockStartPage() {
 
   return (
     <RestockStartView
+      failed={failed}
       robotParked={robotParked}
       shelvesSet={started}
       statusLabel={t(
-        robotParked ? "robotStatusStoppedTitle" : "robotStatusMovingToRestTitle"
+        failed
+          ? "restockStart.failedTitle"
+          : robotParked
+            ? "robotStatusStoppedTitle"
+            : "robotStatusMovingToRestTitle"
       )}
     />
   )

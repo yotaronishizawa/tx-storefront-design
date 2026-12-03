@@ -1,5 +1,6 @@
-import { Check, ChevronRight, CircleHelp, TriangleAlert } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef } from "react"
+
+import { Check, ChevronRight, CircleHelp, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type { Sku } from "~/api/opm/schemas"
@@ -16,14 +17,15 @@ const EASE = "cubic-bezier(.3,.7,.3,1)"
 const POP = "cubic-bezier(.3,1.6,.5,1)"
 
 /** The row the right side shows: grey with a black bar at its left edge. */
-const selectedRow = "bg-subtle shadow-[inset_5px_0_0_var(--background-color-inverse)]"
+const selectedRow =
+  "bg-subtle shadow-[inset_5px_0_0_var(--background-color-inverse)]"
 /**
  * The red lane's row while the right shows it: the same bar at the left as a
  * chosen row, in red, so the right always answers to the row chosen on the
  * left (Yotaro 2026-11-27, 1 of 5 in `_right-pane-study/switch.html`).
  */
-const selectedErrorRow = "bg-error-subtle shadow-[inset_5px_0_0_var(--color-error)]"
-
+const selectedErrorRow =
+  "bg-error-subtle shadow-[inset_5px_0_0_var(--color-error)]"
 
 /**
  * A row that opens its lanes on the right carries a chevron at its right
@@ -41,7 +43,6 @@ function RowChevron() {
     />
   )
 }
-
 
 /**
  * The left of the 5174 restocking screen (Yotaro 2026-11-20): a record of
@@ -65,6 +66,7 @@ export function RestockedStack({
   tool,
   selectedId,
   skuById,
+  onSelectRow,
 }: {
   current?: RestockLogCurrent
   /** Newest first. */
@@ -78,9 +80,15 @@ export function RestockedStack({
    * row of bottles put in shows N/M instead of +N.
    */
   planOf?: (skuId: string) => number | undefined
-  /** The red lane's row the right side shows (Yotaro 2026-11-27). */
+  /** The row the right side shows (Yotaro 2026-11-27). */
   selectedId?: string
   skuById: Map<string, Sku>
+  /**
+   * Choosing a row shows its lanes on the right, and choosing it again
+   * closes them (Yotaro 2026-12-03). Rows with no lane, and red lanes fixed,
+   * cannot be chosen.
+   */
+  onSelectRow?: (id: string) => void
 }) {
   const { t } = useTranslation("app")
   const panelRef = useRef<HTMLElement>(null)
@@ -148,15 +156,13 @@ export function RestockedStack({
         fly.remove()
         landing.style.opacity = ""
       })
-    panel
-      .querySelector<HTMLElement>("[data-log-top]")
-      ?.animate(
-        [
-          { opacity: 0, transform: "translateY(-20px)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 450, delay: 250, fill: "backwards", easing: "ease-out" }
-      )
+    panel.querySelector<HTMLElement>("[data-log-top]")?.animate(
+      [
+        { opacity: 0, transform: "translateY(-20px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 450, delay: 250, fill: "backwards", easing: "ease-out" }
+    )
   }, [current])
 
   const empty = !current && events.length === 0
@@ -182,6 +188,12 @@ export function RestockedStack({
             <TopRow
               current={current}
               selected={current.id === selectedId}
+              onSelect={
+                onSelectRow &&
+                Object.values(current.lanes ?? {}).some((count) => count > 0)
+                  ? () => onSelectRow(current.id)
+                  : undefined
+              }
               plan={planOf?.(current.skuId)}
               ratio={ratio(skuById.get(current.skuId))}
               sku={skuById.get(current.skuId)}
@@ -193,6 +205,11 @@ export function RestockedStack({
                 key={event.id}
                 event={event}
                 selected={event.id === selectedId}
+                onSelect={
+                  onSelectRow && isChoosable(event)
+                    ? () => onSelectRow(event.id)
+                    : undefined
+                }
                 plan={event.kind === "put" ? planOf?.(event.skuId) : undefined}
                 ratio={ratio(skuById.get(event.skuId))}
                 sku={skuById.get(event.skuId)}
@@ -208,9 +225,7 @@ export function RestockedStack({
       {(footer || tool) && (
         <div className="relative mt-auto shrink-0 bg-default shadow-sticky">
           {tool && <div className="bg-subtle p-3">{tool}</div>}
-          {footer && (
-            <div className="grid gap-3 p-3 *:w-full">{footer}</div>
-          )}
+          {footer && <div className="grid gap-3 p-3 *:w-full">{footer}</div>}
         </div>
       )}
     </section>
@@ -375,7 +390,7 @@ function LogRow({
             )}
             sku={sku}
             equalArea
-          style={{ height: `${ratio * 100}%` }}
+            style={{ height: `${ratio * 100}%` }}
           />
         ) : (
           <CircleHelp
@@ -431,6 +446,15 @@ function PutCount({ count }: { count: number; plan?: number }) {
 }
 
 /** A picture for the right side: the drink, or a red dashed "?" for a lane none explains. */
+/** A row with a lane to show: put in, taken out, or a red lane still open. */
+function isChoosable(event: RestockLogEvent): boolean {
+  if (event.kind === "put") {
+    return Object.values(event.lanes ?? {}).some((count) => count > 0)
+  }
+  if (event.kind === "remove") return Boolean(event.laneId)
+  return Boolean(event.laneId) && !event.resolved
+}
+
 export function StackThumb({
   error,
   large = false,
@@ -454,7 +478,13 @@ export function StackThumb({
       )}
     >
       {sku ? (
-        <ProductThumb equalArea className={large ? "h-30 w-20" : "h-16 w-12"} sku={sku} />
+        <ProductThumb
+          equalArea
+          className={large ? "h-30 w-20" : "h-16 w-12"}
+          // Alone in its box: in the middle, whatever its size (Yotaro 2026-12-03).
+          scaleFrom="center"
+          sku={sku}
+        />
       ) : (
         error && (
           <CircleHelp

@@ -88,7 +88,12 @@ export function useRestockingActions() {
     return decision
   }
 
-  async function execute(action: StoreAction, operation: () => Promise<void>) {
+  async function execute(
+    action: StoreAction,
+    operation: () => Promise<void>,
+    // The start's popup offers "Try again", which starts again (Yotaro 2026-12-03).
+    replay = false
+  ) {
     if (
       !session ||
       !store ||
@@ -105,7 +110,7 @@ export function useRestockingActions() {
           return { error: 0, startRobotOperationError: 0 }
         },
         // The readback has updated the work screen; another OK would block it.
-        { replay: false, successNotice: false }
+        { replay, successNotice: false }
       )
     } finally {
       workflowInFlight = false
@@ -237,7 +242,11 @@ export function useRestockingActions() {
       void pauseRestocking()
       return false
     }
-    const ok = await execute("start-restocking", () => start("Restock", true))
+    const ok = await execute(
+      "start-restocking",
+      () => start("Restock", true),
+      true
+    )
     if (ok) {
       readAppShellState().closeDialog("restocking-start")
       // Just started: the restocking screen must not run the start again on entry.
@@ -341,5 +350,7 @@ function markRestockJustStarted() {
   const request = readOperationsState().requests.find(
     (item) => item.requestType === "Restock" && item.status === "InProgress"
   )
-  readRestockingState().setContinuedRestockingRequestId(request?.requestId ?? "")
+  readRestockingState().setContinuedRestockingRequestId(
+    request?.requestId ?? ""
+  )
 }

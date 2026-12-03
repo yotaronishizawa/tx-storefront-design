@@ -2,9 +2,9 @@ import type { ReactNode } from "react"
 
 import type { Sku } from "~/api/opm/schemas"
 import { CabinetShelfMap } from "~/components/shelf/cabinet-shelf-map"
+import { getStudyEntranceAt } from "~/config/restock-study"
 import { CabinetIconTabs } from "~/core"
 import type { LayoutCabinet } from "~/model/shelf"
-
 
 /**
  * 5174's red lane (Yotaro 2026-11-20, `_row-study` 2-b1): the real stock
@@ -51,6 +51,7 @@ export function FixShelfScene({
           <CabinetIconTabs
             cabinets={cabinets.map((item) => item.cabinet)}
             current={target?.cabinet}
+            entranceAt={getStudyEntranceAt(cabinets.length)}
             errorCabinets={target ? new Set([target.cabinet]) : undefined}
           />
         </div>
