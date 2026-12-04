@@ -259,20 +259,13 @@ export function EntryRow({
   )
 }
 
-/** How full the display shelf is: the reason for the order, without a sentence. */
+/** How full a drink is against its count: the reason for the order, without a sentence. */
 function DisplayLevel({ ratio, urgent }: { ratio: number; urgent: boolean }) {
   const { t } = useTranslation("app")
   const percent = Math.round(Math.min(1, Math.max(0, ratio)) * 100)
   return (
-    <div className="flex w-44 flex-col gap-1">
-      <span
-        className={cn(
-          "text-base font-bold",
-          urgent ? "text-error" : "text-secondary"
-        )}
-      >
-        {urgent ? t("restockEntryDisplayLow") : t("restockEntryDisplay")}
-      </span>
+    // No label (Yotaro 2026-12-04): the bar alone, beside the count.
+    <div className="flex w-44 flex-col">
       <span
         aria-label={t("restockEntryDisplayLevel", { percent })}
         className="h-3 w-full overflow-hidden rounded-full bg-muted"
@@ -302,7 +295,11 @@ function TakeOutRow({
   const words = useGuideWords(skuById)
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-lg border-2 border-default bg-default p-3">
-      <ProductThumb equalArea className="h-16 w-8" sku={skuById.get(item.skuId)} />
+      <ProductThumb
+        equalArea
+        className="h-16 w-8"
+        sku={skuById.get(item.skuId)}
+      />
       <div className="min-w-0">
         <p className="truncate text-xl font-bold text-primary">
           {words.name(item.skuId)}

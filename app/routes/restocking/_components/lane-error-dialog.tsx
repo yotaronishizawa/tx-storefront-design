@@ -15,8 +15,18 @@ import { AudioCues, playStoreAudioAfterCurrent } from "~/utils/audio"
 
 import { RestockErrorPopup } from "./restock-error-popup"
 
-/** The popup a blocking lane error raises. Closing a size-constraint popup opens the next lane to fix. */
+/**
+ * The popup a blocking lane error raises. Closing a size-constraint popup
+ * opens the next lane to fix. In 5174's restocking screen (not the study)
+ * there is none: the right side already shows the error lane and how to fix
+ * it, and a scan is never held back by an error lane (Yotaro 2026-12-03).
+ */
 export function LaneErrorDialog() {
+  if (!isRestockStudy()) return null
+  return <LaneErrorDialogBody />
+}
+
+function LaneErrorDialogBody() {
   const { t } = useTranslation(["app", "common"])
   const { open, prompt } = useLaneErrorPrompt()
   const errorLaneIds = useErrorLaneIds()

@@ -73,18 +73,27 @@ export function LaneSideView({
     }
     const measure = () => {
       const items = [...row.children] as HTMLElement[]
-      if (items.length === 0) {
+      // Measured while the pane is being laid out (no width yet), the factor
+      // fell to nearly 0 and the drinks and slope vanished for good: drawn
+      // that small, they measured 0 and the factor never grew back (Yotaro
+      // 2026-12-04). So a row with no width is not measured, and drinks that
+      // measure 0 start again at full size.
+      if (items.length === 0 || row.clientWidth === 0) {
         return
       }
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0
       const gaps = gap * (items.length - 1)
       const drawn = items.reduce((sum, item) => sum + item.offsetWidth, 0)
       if (drawn === 0) {
+        setFit(1)
         return
       }
       setFit((current) => {
         const natural = drawn / current
-        const next = Math.min(1, (row.clientWidth - gaps) / natural)
+        const next = Math.max(
+          0.2,
+          Math.min(1, (row.clientWidth - gaps) / natural)
+        )
         return Math.abs(next - current) < 0.01 ? current : next
       })
     }

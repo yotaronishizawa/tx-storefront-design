@@ -1,8 +1,9 @@
 import { useState } from "react"
 
+import { Loader2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Button, Dialog, StatusList } from "~/core"
+import { Button, Dialog } from "~/core"
 import { readRestockingState, useRecoveryLaneId } from "~/domains/restocking"
 import { useStockBoard } from "~/domains/shelf"
 import {
@@ -11,20 +12,13 @@ import {
   getColumnLabel,
   getLaneErrorSummary,
   getLocationLaneErrors,
-  getStockLocationSkuIds,
   isLocationBlocked,
   type LayoutCabinet,
 } from "~/model/shelf"
 
 type Step =
-  /** Nothing touching the lane: the next drink, the walls, a price tag. */
-  | "contact"
-  /** One drink lifted off the front, to see the lane feels it. */
-  | "lift"
-  /** The lift was felt; the drink goes back where it was. */
-  | "lifted"
-  /** Weighed again with every drink back in place. */
-  | "judge"
+  /** Every drink standing straight, none leaning on the front plate or the back wall. */
+  | "check"
   /** The answer is in the shelf store; the next render reads it. */
   | "judged"
   | "matched"
@@ -33,17 +27,19 @@ type Step =
   /** Not off on weight, but red for something else (a drink too big). */
   | "remaining"
 
-const STEP_COUNT = 3
-
 /**
  * Restock study: "Followed the picture and it is still red" on the fix
- * screen opens this, Yotaro's recovery steps (Guided Recovery Wizard) in the
- * design system's popup. The picture of the lane is the fix screen's own,
- * so the steps start after it: nothing touching, one drink lifted to see
- * the lane weighs at all, then weighed again. Only a lane still off after
- * all that goes to the operations centre (the same ForceDiscrepancyResolution
- * "Already matches" called at once). Lives on the page, not the fix screen,
- * so a lane put right can still say so after the fix screen has moved on.
+ * screen opens this, Yotaro's recovery step in the design system's popup.
+ * One step (Yotaro 2026-12-04, after Daniele): staff check no drink leans
+ * on the front plate or the back wall, since a leaning drink puts part of
+ * its weight on them and the lane weighs light. Then 確認しました asks the shelf
+ * to weigh again (ForceDiscrepancyResolution); lifting a drink and putting
+ * it back only made the shelf weigh again too, so that step is gone. The
+ * shelf waits for a steady weight for up to 30 s, so the wait shows as the
+ * same light spinner popup as the shelves moving at Start. Only a lane
+ * still off goes to the operations centre. Lives on the page, not the fix
+ * screen, so a lane put right can still say so after the fix screen has
+ * moved on.
  */
 export function RestockRecoveryWizard({
   checking,
@@ -58,42 +54,26 @@ export function RestockRecoveryWizard({
   const { t } = useTranslation(["app", "common"])
   const laneId = useRecoveryLaneId()
   const board = useStockBoard()
-  const [step, setStep] = useState<Step>("contact")
-  // The drinks the lane held when the lift began; fewer means it was felt.
-  const [liftFrom, setLiftFrom] = useState(0)
-  // The lift was asked about once with nothing felt.
-  const [liftRetried, setLiftRetried] = useState(false)
-  const [liftMissed, setLiftMissed] = useState(false)
+  const [step, setStep] = useState<Step>("check")
   const [openedFor, setOpenedFor] = useState(laneId)
   // The codes as they stood before weighing: a closed lane loses its errors.
   const [judgedCodes, setJudgedCodes] = useState("")
 
-  // Every lane starts from the first step.
+  // Every lane starts from the check.
   if (laneId !== openedFor) {
     setOpenedFor(laneId)
-    setStep("contact")
-    setLiftRetried(false)
-    setLiftMissed(false)
+    setStep("check")
   }
 
   const cell = findCell(board, laneId)
   const row = findRow(board, laneId)
   const location = cell?.location
-  const held = location ? getStockLocationSkuIds(location).length : 0
-  if (step === "lift" && held < liftFrom) {
-    setStep("lifted")
-  }
   if (step === "judged") {
     setStep(getOutcome(board, laneId))
   }
 
   function close() {
     readRestockingState().setRecoveryLaneId("")
-  }
-  function startLift() {
-    setLiftFrom(held)
-    setLiftMissed(false)
-    setStep("lift")
   }
   async function judge() {
     if (!location) {
@@ -119,13 +99,28 @@ export function RestockRecoveryWizard({
         .details.map((detail) => t("laneErrorCode", { code: detail.code }))
         .join("　")
     : ""
-  const stepNumber = step === "contact" ? 1 : step === "judge" ? 3 : 2
-  const done = step === "matched" || step === "disabled" || step === "remaining"
-  const keepWorking = (
-    <Button size="lg" variant="secondary" onClick={close}>
-      {t("restockRecoveryKeepWorking")}
-    </Button>
-  )
+  const open = Boolean(laneId && cell)
+
+  // Weighing can take up to 30 s: the Start spinner's popup, nothing to tap.
+  if (checking && step === "check") {
+    return (
+      <Dialog.Popup open={open} role="alertdialog">
+        <div className="flex items-center gap-4">
+          {/* Clipped: the spinning square's corners would overflow the
+              popup's scrolling content and show a scrollbar. */}
+          <span className="size-8 shrink-0 overflow-hidden">
+            <Loader2
+              aria-hidden
+              className="size-8 animate-spin text-primary-text"
+            />
+          </span>
+          <Dialog.Message className="text-left">
+            {t("restockRecoveryJudging")}
+          </Dialog.Message>
+        </div>
+      </Dialog.Popup>
+    )
+  }
 
   const view = getStepView()
 
@@ -134,140 +129,44 @@ export function RestockRecoveryWizard({
       actions={<Dialog.Actions>{view.actions}</Dialog.Actions>}
       closeLabel={t("common:actions.close")}
       icon={step === "disabled" || step === "remaining" ? "error" : undefined}
-      open={Boolean(laneId && cell)}
+      open={open}
       role="alertdialog"
       title={view.title}
       onClose={close}
     >
-      {!done && (
-        <p className="flex gap-4 text-base text-secondary">
-          <span>
-            {t("restockRecoveryStep", {
-              current: stepNumber,
-              total: STEP_COUNT,
-            })}
-          </span>
-          <span>{where}</span>
-        </p>
-      )}
       {view.body}
     </Dialog.Popup>
   )
 
   function getStepView() {
     switch (step) {
-      case "contact":
-        return {
-          title: t("restockRecoveryContactTitle"),
-          body: (
-            <>
-              <p>{t("restockRecoveryContactHint")}</p>
-              <ul className="flex list-disc flex-col gap-2 ps-7">
-                <li>{t("restockRecoveryContactNeighbour")}</li>
-                <li>{t("restockRecoveryContactWall")}</li>
-                <li>{t("restockRecoveryContactForeign")}</li>
-              </ul>
-            </>
-          ),
-          actions: (
-            <>
-              <Button size="lg" onClick={startLift}>
-                {t("restockRecoveryNext")}
-              </Button>
-              {keepWorking}
-            </>
-          ),
-        }
-      case "lift":
-        return {
-          title: liftMissed
-            ? t("restockRecoveryLiftMissedTitle")
-            : t("restockRecoveryLiftTitle"),
-          body: (
-            <>
-              <p>
-                {liftMissed
-                  ? t("restockRecoveryLiftMissedHint")
-                  : t("restockRecoveryLiftHint")}
-              </p>
-              <StatusList
-                items={[
-                  {
-                    key: "weight",
-                    label: t("restockRecoveryLiftWaiting"),
-                    status: liftMissed ? "failed" : "running",
-                  },
-                ]}
-              />
-            </>
-          ),
-          actions: (
-            <>
-              <Button
-                size="lg"
-                onClick={() => {
-                  // Asked once more; a second miss is weighed as it is.
-                  if (liftRetried) {
-                    setStep("judge")
-                  } else {
-                    setLiftRetried(true)
-                    setLiftMissed(true)
-                  }
-                }}
-              >
-                {liftMissed
-                  ? t("restockRecoveryLiftStillNothing")
-                  : t("restockRecoveryLiftDone")}
-              </Button>
-              {keepWorking}
-            </>
-          ),
-        }
-      case "lifted":
-        return {
-          title: t("restockRecoveryLiftedTitle"),
-          body: (
-            <>
-              <StatusList
-                items={[
-                  {
-                    key: "weight",
-                    label: t("restockRecoveryLiftWaiting"),
-                    status: "done",
-                  },
-                ]}
-              />
-              <p>{t("restockRecoveryLiftedHint")}</p>
-            </>
-          ),
-          actions: (
-            <>
-              <Button size="lg" onClick={() => setStep("judge")}>
-                {t("restockRecoveryLiftedNext")}
-              </Button>
-              {keepWorking}
-            </>
-          ),
-        }
-      case "judge":
+      case "check":
       case "judged":
         return {
-          title: t("restockRecoveryJudgeTitle"),
+          title: t("restockRecoveryLeanTitle"),
           body: (
-            <p className="whitespace-pre-line">
-              {t(
-                liftRetried && liftMissed
-                  ? "restockRecoveryJudgeAfterMiss"
-                  : "restockRecoveryJudgeHint"
-              )}
-            </p>
+            <>
+              <p className="text-base text-secondary">{where}</p>
+              {/* What must not be: the front and back drinks leaning on the
+                  front plate and the back wall, in the start screen's red
+                  frame and cross (Yotaro 2026-12-04). */}
+              <img
+                alt=""
+                className="aspect-120/73 w-full object-contain"
+                draggable={false}
+                src="/assets/restocking/recovery-lean.svg"
+              />
+            </>
           ),
           actions: (
             <>
               <Button busy={checking} size="lg" onClick={() => void judge()}>
-                {t("restockRecoveryJudge")}
+                {/* The ask-and-confirm buttons elsewhere say the same (robot up/down, overfill). */}
+                {t("confirmed")}
               </Button>
-              {keepWorking}
+              <Button size="lg" variant="secondary" onClick={close}>
+                {t("restockRecoveryKeepWorking")}
+              </Button>
             </>
           ),
         }

@@ -1,7 +1,9 @@
+import { RefreshCw } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type { Sku } from "~/api/opm/schemas"
 import { ProductThumb } from "~/components/product/product-thumb"
+import { Button } from "~/core"
 import type { LaneErrorSummary, RestockEntryItemView } from "~/model/shelf"
 import { getLocalizedSkuName } from "~/model/sku"
 
@@ -41,12 +43,19 @@ export type NextAction =
 export function NextActionPane({
   action,
   items,
+  readFailed = false,
+  reloading = false,
   skuById,
+  onReload,
 }: {
   action: NextAction
   /** The drinks to put in, most urgent first (Yotaro 2026-11-27). */
   items?: RestockEntryItemView[]
+  /** The list could not be read: its place offers a reload instead. */
+  readFailed?: boolean
+  reloading?: boolean
   skuById: Map<string, Sku>
+  onReload?: () => void
 }) {
   const { i18n, t } = useTranslation("app")
 
@@ -90,6 +99,33 @@ export function NextActionPane({
           {t("restockPaneFinish")}
         </p>
         <p className="text-xl text-secondary">{t("restockPaneFinishWhy")}</p>
+      </section>
+    )
+  }
+
+  if (readFailed && onReload) {
+    // The list's place stays where it is, and only what is in it changes:
+    // a line and a reload (Yotaro 2026-12-04). The button is outlined, as
+    // the one filled colour is "完了する"'s.
+    return (
+      <section className="flex min-h-0 flex-col gap-6 overflow-hidden px-8">
+        <h2 className="text-2xl font-bold whitespace-nowrap text-primary">
+          {t("restockPaneListTitle")}
+        </h2>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 pb-4">
+          <p className="text-2xl/normal font-bold text-primary">
+            {t("restockPaneListReadFailed")}
+          </p>
+          <Button
+            busy={reloading}
+            icon={<RefreshCw />}
+            size="lg"
+            variant="secondary"
+            onClick={onReload}
+          >
+            {t("restockPaneListReload")}
+          </Button>
+        </div>
       </section>
     )
   }

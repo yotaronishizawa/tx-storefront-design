@@ -35,6 +35,7 @@ import { getRobotControls } from "~/model/robot-status"
 import { LayoutEditorView } from "~/views/shelf/layout-editor"
 
 import { useLayoutProductScan } from "../_hooks/use-layout-product-scan"
+import { useOpenRestocking } from "../_hooks/use-open-restocking"
 import { useEditEntry } from "./_hooks/use-edit-entry"
 
 export default function EditPage() {
@@ -77,6 +78,7 @@ export default function EditPage() {
   } = useShelfLayoutActions()
   const { startAutoPnpOperation } = useRobotActions()
   const navigate = useNavigate()
+  const openRestocking = useOpenRestocking()
   const entry = useEditEntry(Boolean(pendingDisplayLayout))
   const [layoutStale, setLayoutStale] = useState(false)
 
@@ -175,11 +177,11 @@ export default function EditPage() {
             }
             return restarted
           },
-          // The operator starts it there, as in the store app.
+          // Through the start page, as every new restock (Yotaro 2026-12-04).
           onOpenRestocking: (leftoverStockAcknowledged) => {
             if (leftoverStockAcknowledged)
               acknowledgeMisplacedStockForNextEntry()
-            void navigate(ROUTES.restocking().pathname)
+            openRestocking()
           },
           onLeave: () => {
             void navigate(ROUTES.home().pathname)

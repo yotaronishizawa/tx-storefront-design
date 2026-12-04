@@ -521,7 +521,7 @@ export function RestockingBoardView({
         busyAction={busyAction}
         hiddenWhilePaused={panelMode && paused}
         restockRequest={restockRequest}
-        size={entryItems || panelMode ? "lg" : "sm"}
+        size={panelMode ? "md" : entryItems ? "lg" : "sm"}
         onEndRestocking={onEndRestocking}
         onStartRestocking={onStartRestocking}
       />
@@ -651,7 +651,7 @@ export function RestockingBoardView({
 
   const rightPane =
     session && chosenRow && chosenRow.laneIds.length > 0 && !shelfShown ? (
-      <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-4">
+      <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-2">
         <RowLanePane
           key={chosenRow.id}
           cabinets={board}
@@ -663,7 +663,7 @@ export function RestockingBoardView({
         />
       </section>
     ) : paneFixShown && paneFixCell ? (
-      <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-4">
+      <section className="flex min-h-0 min-w-0 overflow-hidden px-6 pt-6 pb-2">
         <RestockGuideScreen
           embedded
           stacked
@@ -693,7 +693,10 @@ export function RestockingBoardView({
         <NextActionPane
           action={nextAction}
           items={paneItems}
+          readFailed={nextAction.kind === "scan" && recommendationsReadFailed}
+          reloading={busyAction === "load-recommendations"}
           skuById={skuById}
+          onReload={onReloadRecommendations}
         />
       )
     )
@@ -919,30 +922,46 @@ export function RestockingBoardView({
                   setChosenRowId((chosen) => (chosen === id ? "" : id))
                 }
                 skuById={skuById}
-                // The robot's up/down is left out for now: stacked over
-                // "完了する" it read oddly to the team (Yotaro 2026-11-30).
-                footer={
-                  <>
-                    {/* Why "完了する" cannot be pressed, before pressing it
-                        (Yotaro 2026-12-03): the greyed button alone did not
-                        say so. Above the button, as the reason comes first. */}
-                    {/* Only with the button: paused, it is hidden and a
-                        fixed red lane leads to resuming, not finishing. */}
-                    {restocking && hasErrorLanes && (
-                      <p className="text-base/tight whitespace-pre-line text-error">
-                        {t("restockFinishBlockedReason")}
-                      </p>
-                    )}
-                    {actionButton}
-                  </>
-                }
               />
             )}
 
             {/* A red lane while restocking (Yotaro 2026-11-16): the guide's
                 fix view (shelf front, zoom with leader lines, what to do)
                 inside the pane, in place of the scan prompt. */}
-            {rightPane}
+            {panelMode ? (
+              // The right pane over a bar holding the robot's up/down and
+              // "完了する" (Yotaro 2026-12-04, from Shibuya's "bottom right"):
+              // the pane's contents never reached its foot, so the bar costs
+              // them nothing. The bar meets the record on the left and the
+              // screen's bottom and right edges.
+              <div className="-mx-4 -mb-4 flex min-h-0 min-w-0 flex-col">
+                <div className="mx-4 grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)]">
+                  {rightPane}
+                </div>
+                {/* The same foot the record had: white over a soft shadow. */}
+                {/* Height kept as with lg buttons (60 + 2×8 = 76px): md buttons
+                    leave more room around them, which is why they are md
+                    (Yotaro 2026-12-04). */}
+                <div className="relative flex min-h-19 shrink-0 items-center gap-6 bg-default px-3 py-2 shadow-sticky">
+                  <RobotArmControl {...robotArm} size="md" />
+                  <div className="ml-auto flex items-center gap-6">
+                    {/* Why "完了する" cannot be pressed, before pressing it
+                        (Yotaro 2026-12-03). Only with the button: paused, it
+                        is hidden and a fixed red lane leads to resuming. */}
+                    {restocking && hasErrorLanes && (
+                      <p className="text-base/tight whitespace-pre-line text-error">
+                        {t("restockFinishBlockedReason")}
+                      </p>
+                    )}
+                    <div className="w-80 *:w-full empty:hidden">
+                      {actionButton}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              rightPane
+            )}
             {shelfShown && (
               <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
                 <div className="flex min-w-0 items-center justify-between gap-3">

@@ -2,6 +2,7 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { ROUTES } from "~/config/routes"
 import {
   readAppShellState,
   useBusyAction,
@@ -95,6 +96,8 @@ export default function ManualPage() {
         confirmLabel={t("common:actions.ok")}
         message={t("manualLeaveConfirm")}
         shouldBlock={isManualInProgress}
+        // "このまま補充" goes on to the start page, which ends it there.
+        unblockedPathnames={[ROUTES.restockStart().pathname]}
         onLeave={dismissManualTaskPrompt}
       />
     </>

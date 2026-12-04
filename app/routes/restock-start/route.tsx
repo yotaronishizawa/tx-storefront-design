@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 
 import { ROUTES } from "~/config/routes"
 import { useAppShellStore } from "~/domains/app-shell/app-shell-store"
@@ -21,11 +21,18 @@ import { RestockStartView } from "~/views/restocking/restock-start"
  * A start that fails shows its popup over this screen, which turns to the
  * failure behind it; the popup's "Try again" starts again here, and Cancel
  * goes back to Home (Yotaro 2026-12-03).
+ * Every way into a new restock comes here (Yotaro 2026-12-04): Home, the
+ * list, the operations center's notification, the layout change's "補充する"
+ * and, with `?from=manual`, manual replenishment's "このまま補充" (which ends
+ * the manual replenishment as it starts restocking; the robot is already
+ * stopped, so its line is done at once).
  */
 export default function RestockStartPage() {
   const { t } = useTranslation("app")
   const navigate = useNavigate()
-  const { startRestocking } = useRestockingActions()
+  const { startRestocking, continueToRestocking } = useRestockingActions()
+  const [searchParams] = useSearchParams()
+  const fromManual = searchParams.get("from") === "manual"
   const workStatus = useRobotWorkStatus()
   const [started, setStarted] = useState(false)
   const once = useRef(false)
@@ -46,16 +53,18 @@ export default function RestockStartPage() {
     // Watched even with the robot parked: the shared popup then stays shut,
     // as this screen shows the stop, and only a failure still opens it.
     beginRobotStopWatch({ shelves: true, carryIn: true })
-    void startRestocking().then((ok) => {
-      if (ok) {
-        setStarted(true)
-        return
+    void (fromManual ? continueToRestocking() : startRestocking()).then(
+      (ok) => {
+        if (ok) {
+          setStarted(true)
+          return
+        }
+        endRobotStopWatch()
+        // Home once its popup is closed (at once when there is none).
+        setRefused(true)
       }
-      endRobotStopWatch()
-      // Home once its popup is closed (at once when there is none).
-      setRefused(true)
-    })
-  }, [navigate, startRestocking])
+    )
+  }, [continueToRestocking, fromManual, navigate, startRestocking])
 
   useEffect(() => {
     if (refused && !promptOpen) void navigate(ROUTES.home().pathname)

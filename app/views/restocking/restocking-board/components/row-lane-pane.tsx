@@ -69,7 +69,7 @@ export function RowLanePane({
     <section
       ref={sectionRef}
       // Laid out as the red lane's pane, its heading on the same line.
-      className="relative -mt-6 flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 overflow-y-auto"
+      className="relative -mt-6 flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto"
     >
       <div className="flex shrink-0 items-center gap-4">
         <StackThumb error={false} sku={skuById.get(skuId)} />
@@ -79,8 +79,8 @@ export function RowLanePane({
           })}
         </p>
       </div>
-      <div className="flex shrink-0 flex-col items-center gap-3">
-        <div className="relative z-10 flex w-full shrink-0 flex-col gap-3">
+      <div className="flex shrink-0 flex-col items-center gap-4">
+        <div className="relative z-10 flex w-full shrink-0 flex-col gap-4">
           {/* As wide as its tabs, so the floor ends with the last cabinet. */}
           <div className="self-start">
             <CabinetIconTabs
@@ -100,7 +100,6 @@ export function RowLanePane({
           </div>
           {cabinet && (
             <CabinetShelfMap
-              bandMarks
               beamCellId={focusShown ? focus.id : undefined}
               cabinet={cabinet}
               markOf={(cell) =>

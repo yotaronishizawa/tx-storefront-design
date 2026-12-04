@@ -15,7 +15,6 @@ import { useRestockingStore } from "../restocking-store"
 import {
   createPolledScanFilter,
   createRestockingScanGate,
-  toastLocalShelfScan,
 } from "../services/restocking-scan-gate"
 import {
   clearScannerConnection,
@@ -87,9 +86,6 @@ export function useRestockingScannerEvents() {
       }
     }
 
-    const unsubscribeSkuScanned = localShelf.subscribeSkuScanned((scan) => {
-      toastLocalShelfScan(scan, storeId, processingScanRef)
-    })
     const unsubscribeScanProcessed = localShelf.subscribeScannerScanProcessed(
       (scan) => {
         handleRestockingScan(scan, "local-signalr-processed")
@@ -129,7 +125,6 @@ export function useRestockingScannerEvents() {
     return () => {
       cancelled = true
       stopReconnectRead()
-      unsubscribeSkuScanned()
       unsubscribeScanProcessed()
       void unsubscribeOpmStatus?.()
     }

@@ -4,6 +4,7 @@ import { getStockShelfLocations, subscribeToStockSkuChanges } from "~/api/opm"
 import { localShelf } from "~/api/stock-shelf"
 import { RECEIVE_LANE_CHANGES_BY_SIGNALR } from "~/config/env"
 import { createLogger } from "~/config/logger"
+import { isRestockStudy } from "~/config/restock-study"
 import { readOperationsState, selectRestockRequest } from "~/domains/operations"
 import { useSession } from "~/domains/session"
 import { readShelfState, selectMisplacementCheck } from "~/domains/shelf"
@@ -49,7 +50,11 @@ function playLaneAudio(
     isMisplaced: selectMisplacementCheck(readShelfState()),
     nextStockLocations,
     onUnscannedDrink: () => {
-      readRestockingState().pushScanAlert({ kind: "no-scanned-drink" })
+      // 5174's restocking screen shows the lane on the right instead of a
+      // popup (Yotaro 2026-12-03); the study keeps its own.
+      if (isRestockStudy()) {
+        readRestockingState().pushScanAlert({ kind: "no-scanned-drink" })
+      }
     },
     previousStockLocations,
     recommendations: readShelfState().recommendationCounts,

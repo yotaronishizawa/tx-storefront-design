@@ -8,17 +8,22 @@ export function LeaveConfirmDialog({
   confirmLabel,
   message,
   shouldBlock,
+  unblockedPathnames = [],
   onLeave,
 }: {
   cancelLabel: string
   confirmLabel: string
   message: string
   shouldBlock: () => boolean
+  /** Pages this one hands over to without asking (the work goes on there). */
+  unblockedPathnames?: string[]
   onLeave?: () => void
 }) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      currentLocation.pathname !== nextLocation.pathname && shouldBlock()
+      currentLocation.pathname !== nextLocation.pathname &&
+      !unblockedPathnames.includes(nextLocation.pathname) &&
+      shouldBlock()
   )
 
   return (

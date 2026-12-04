@@ -4,6 +4,7 @@ import { ArrowLeft, DoorOpen } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type { Sku } from "~/api/opm/schemas"
+import { LaneBeam, LaneSideView } from "~/components/shelf/lane-side-view"
 import { Button } from "~/core"
 import {
   getStockLocationSkuIds,
@@ -14,7 +15,6 @@ import {
 } from "~/model/shelf"
 import { cn } from "~/utils/cn"
 
-import { LaneBeam, LaneSideView } from "~/components/shelf/lane-side-view"
 import { FixShelfScene } from "./fix-shelf-scene"
 import { FixRecovery, GuideFixCard } from "./guide-fix-card"
 import { GuideLaneZoom } from "./guide-lane-zoom"
@@ -144,8 +144,9 @@ export function RestockGuideScreen({
         // Scrolls rather than overlap when the screen is too short for the
         // map and the lane drawing at their least (Yotaro 2026-11-24). Pulled
         // up 24px so the heading's baseline sits on the left's "補充の記録"
-        // (Yotaro 2026-11-30).
-        className="relative -mt-6 flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 overflow-y-auto"
+        // (Yotaro 2026-11-30). 24px between the heading and the drawings,
+        // 16px inside the drawings and above the recovery link (Yotaro 2026-12-04).
+        className="relative -mt-6 flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto"
       >
         <GuideFixCard
           flush
@@ -163,7 +164,7 @@ export function RestockGuideScreen({
         {/* As tall as the map and the lane drawing draw, so neither covers
             the other or the recovery link; a short screen scrolls instead
             (Yotaro 2026-11-30). */}
-        <div className="flex shrink-0 flex-col items-center gap-3">
+        <div className="flex shrink-0 flex-col items-center gap-4">
           {/* The map is as tall as it draws (its open row is a fixed 160px
               since 2026-11-26), so on a short screen the pane scrolls instead
               of the lane drawing covering the map's lower rows (Yotaro
@@ -184,7 +185,9 @@ export function RestockGuideScreen({
             <LaneSideView skuById={skuById} wanted={wanted} />
           )}
         </div>
-        <div className="shrink-0">
+        {/* 16px under the lane drawing, not the 24px between the other
+            parts (Yotaro 2026-12-04). */}
+        <div className="-mt-2 shrink-0">
           <FixRecovery onRecover={fix.onRecover} />
         </div>
         {place && wanted.length > 0 && (

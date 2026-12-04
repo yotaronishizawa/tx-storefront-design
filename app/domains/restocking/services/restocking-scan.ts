@@ -121,14 +121,6 @@ export async function processRestockingScan({
     const scannedSku = resolveRestockingScanSku(scan, skus)
     const code = getScanJanCode(scan)
     const toastId = getRestockingScanToastId(scan)
-    const showToast = (type: "error" | "info" | "success", message: string) =>
-      showScannedDrinkToast({
-        code,
-        id: toastId,
-        message,
-        sku: scannedSku.sku,
-        type,
-      })
 
     // The last drink stays on a refusal, whether OPM answered us or the hub.
     const refuse = (error: string) => {
@@ -139,7 +131,8 @@ export async function processRestockingScan({
       Toast.notify.dismiss(toastId)
     }
 
-    showToast("info", scannedDrinkMessage(scannedSku, code))
+    // No "scanned" or "set" toast: the record on the left already shows the
+    // drink at its top as it is scanned (Yotaro 2026-12-04).
 
     const hubVerdict = getHubScanVerdict(scan)
     if (hubVerdict === "refused") {
@@ -197,10 +190,6 @@ export async function processRestockingScan({
       skus,
       stockLocations,
     })
-    showToast(
-      "success",
-      translate("restockingSkuApplied", { sku: scannedSku.label })
-    )
     return true
   } catch (caught) {
     if (!current()) return false

@@ -10,8 +10,9 @@ import {
 import { getSkuHeightRatio } from "~/model/sku"
 import { cn } from "~/utils/cn"
 
-/** Height of a row squeezed to a band; fits an 18px row number. */
-const THIN = 24
+/** Height of a row squeezed to a band; fits an 18px row number (24px until
+ * Yotaro 2026-12-04, to give the red lane's pane room). */
+const THIN = 22
 
 const byColumn = (cells: LayoutCell[]) =>
   [...cells].sort((left, right) => left.column - right.column)
@@ -29,7 +30,7 @@ export type ShelfMapLaneMark = "error" | "other-error" | "candidate" | "chosen"
  * One cabinet of the stock shelf across the width, as a fisheye (Yotaro
  * 2026-11-20, fixed as a design-system part 2026-11-26 so the red lane and
  * the restock undo draw it the same): the open rows drawn with their drinks
- * in a fixed 128px (160px until Yotaro 2026-11-30), the other rows squeezed to 24px bands, the row numbers
+ * in a fixed 128px (160px until Yotaro 2026-11-30), the other rows squeezed to 22px bands, the row numbers
  * in a black post at the left. Each drink is drawn at its size against the
  * tallest in its row. The `beamCellId` lane is `data-beam-source`, where a
  * line to the lane drawing below starts.
@@ -78,7 +79,6 @@ function LaneDivider({ marks }: { marks: (ShelfMapLaneMark | undefined)[] }) {
 // frame stood out more than the drinks (Yotaro 2026-12-03). Corners as the
 // lane drawing's (rounded-xl).
 export function CabinetShelfMap({
-  bandMarks = false,
   beamCellId,
   cabinet,
   canPick,
@@ -88,12 +88,6 @@ export function CabinetShelfMap({
   openRows,
   skuById,
 }: {
-  /**
-   * Marked lanes in a closed row show on its band, at their place, and can be
-   * picked there (a drink put in several rows, Yotaro 2026-12-03): only the
-   * row looked at opens, so the map keeps its height.
-   */
-  bandMarks?: boolean
   /** The lane the line to the lane drawing starts from. */
   beamCellId?: string
   cabinet: LayoutCabinet
@@ -144,22 +138,19 @@ export function CabinetShelfMap({
               className={cn(
                 "flex",
                 index > 0 && "border-t-3 border-strong",
-                on
-                  ? "h-32 shrink-0"
-                  : bandMarks
-                    ? "bg-[#fafafa]"
-                    : "bg-[#fafafa] py-0.5"
+                on ? "h-32 shrink-0" : "bg-[#fafafa]"
               )}
               style={on ? undefined : { height: THIN }}
             >
               {/* A closed row keeps its lanes' dotted lines, and a marked lane
                   its fill, as in an open row (Yotaro 2026-12-03, from Figma):
-                  where the drink is reads the same open or not. */}
+                  where the drink is reads the same open or not. On every
+                  use of the map, the red lane's too (Yotaro 2026-12-04);
+                  only a row looked at opens, so the map keeps its height. */}
               {!on &&
-                bandMarks &&
                 byColumn(row.cells).flatMap((cell, column, cells) => {
                   const mark = markOf?.(cell)
-                  const marked = mark === "candidate" || mark === "chosen"
+                  const pickable = mark === "candidate" || mark === "chosen"
                   return [
                     column > 0 && (
                       <LaneDivider
@@ -167,7 +158,7 @@ export function CabinetShelfMap({
                         marks={[markOf?.(cells[column - 1]), mark]}
                       />
                     ),
-                    marked && onPick ? (
+                    pickable && onPick ? (
                       <Button
                         key={cell.id}
                         aria-label={cell.id}
@@ -181,7 +172,10 @@ export function CabinetShelfMap({
                         onClick={() => onPick(cell.id)}
                       />
                     ) : (
-                      <span key={cell.id} className="flex-1" />
+                      <span
+                        key={cell.id}
+                        className={cn("flex-1", mark && LANE_FILL[mark])}
+                      />
                     ),
                   ]
                 })}

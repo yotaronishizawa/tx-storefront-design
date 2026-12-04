@@ -160,7 +160,12 @@ export function AppDialogs() {
     const target = getPromptTarget(prompt, choice)
     if (target) {
       closeDialog()
-      void navigate(target.pathname)
+      // An open restock is continued, not started again on the start page.
+      void navigate(
+        target.pathname === ROUTES.restockStart().pathname && restockInProgress
+          ? ROUTES.restocking().pathname
+          : target.pathname
+      )
     }
     if (prompt.buttons === "return-to-manual" && choice === "confirm") {
       void requestManualStart()
@@ -202,7 +207,13 @@ export function AppDialogs() {
             busy={Boolean(busyAction)}
             open={activeDialog === "manual-finish" && !continuation}
             onCancel={() => closeDialog("manual-finish")}
-            onContinue={() => setContinuation("manual")}
+            // The start page, as every new restock (Yotaro 2026-12-04).
+            onContinue={() =>
+              closeAndNavigate(
+                "manual-finish",
+                `${ROUTES.restockStart().pathname}?from=manual`
+              )
+            }
             onFinish={() => {
               void endManualReplenishment().then((ended) => {
                 if (ended) void navigate(ROUTES.home().pathname)
@@ -477,7 +488,8 @@ const PROMPT_TARGETS: Partial<
   "to-restocking": ROUTES.restocking,
   "to-restocking-or-close": ROUTES.restocking,
   "notification-to-edit": ROUTES.edit,
-  "notification-to-restocking": ROUTES.restocking,
+  // A new restock goes through the start page (Yotaro 2026-12-04).
+  "notification-to-restocking": ROUTES.restockStart,
   "notification-to-home": ROUTES.home,
 }
 

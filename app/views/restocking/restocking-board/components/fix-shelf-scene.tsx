@@ -42,7 +42,7 @@ export function FixShelfScene({
   const target = cabinets.find((item) => item.cabinet === current)
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-4">
       <div className="flex shrink-0 items-end justify-between gap-4">
         <div aria-hidden>
           {/* The same cabinet tabs as the restock undo (Yotaro
