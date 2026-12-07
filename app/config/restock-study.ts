@@ -1,8 +1,9 @@
 /**
  * The restock study: lane guidance on the restocking screen and a study
- * shelf in the simulator. On by default; `?restockStudy=0` turns it off
- * (back to Federico's screen) until `?restockStudy=1`. The simulator reads
- * the same key (`simulator/src/study.mjs`).
+ * shelf in the simulator. Turned off for good on 2026-12-07 (Yotaro): the
+ * restocking screen with the record on the left is the design, and the old
+ * guide screen is no longer shown anywhere, whatever the URL or the browser
+ * remembers. The simulator does the same (`simulator/src/study.mjs`).
  */
 const STUDY_KEY = "tx-restock-study"
 
@@ -25,18 +26,11 @@ export const STUDY_URGENT_DISPLAY_RATIO = 0.35
 
 export function isRestockStudy(): boolean {
   try {
-    const param = new URLSearchParams(globalThis.location.search).get(
-      "restockStudy"
-    )
-    if (param === "0") {
-      globalThis.localStorage.setItem(STUDY_KEY, "0")
-    } else if (param === "1") {
-      globalThis.localStorage.removeItem(STUDY_KEY)
-    }
-    return globalThis.localStorage.getItem(STUDY_KEY) !== "0"
+    globalThis.localStorage.removeItem(STUDY_KEY)
   } catch {
-    return true
+    // No storage: nothing to forget.
   }
+  return false
 }
 
 const VARIANT_KEY = "tx-restock-variant"
