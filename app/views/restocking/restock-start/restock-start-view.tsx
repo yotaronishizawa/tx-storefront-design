@@ -127,7 +127,6 @@ function RulesCard() {
 
   return (
     <WalkInCard
-      caption={<p className="text-xl font-bold">{rule.caption}</p>}
       footer={
         <span aria-hidden className="flex justify-center gap-2">
           {rules.map((item, itemIndex) => (
@@ -143,13 +142,13 @@ function RulesCard() {
       }
       title={t("restockStart.rulesTitle")}
     >
-      {/* No box around the pictures: they sit in the card as the arm does. */}
-      <div
-        className={cn(
-          "grid w-full gap-4",
-          rule.figures.length > 1 ? "grid-cols-2" : "max-w-sm grid-cols-1"
-        )}
-      >
+      {/* The rule's line leads, then its pictures (Yotaro 2026-12-07). */}
+      <p className="text-xl font-bold">{rule.caption}</p>
+      {/* No box around the pictures: they sit in the card as the arm does.
+          One above the other, so each is drawn as large as the card's height
+          allows; every picture is the same height, whether a rule has one or
+          two (Yotaro 2026-12-07). */}
+      <div className="grid w-full grid-cols-1 justify-items-center gap-4 [&_img]:h-[min(300px,calc((100dvh-420px)/2))] [&_img]:w-auto [&_img]:max-w-full">
         {rule.figures.map((figure) => (
           <RuleFigure
             key={figure.src}
